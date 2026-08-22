@@ -221,7 +221,7 @@
   .stepper .cnt{font-family:var(--mono);font-size:17px;font-weight:700;min-width:22px;text-align:center}
   .reh{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
   .reh+.reh{margin-top:10px}
-  .reh.done{opacity:.62}
+  .reh.done{opacity:.5}
   .reh.live{border-color:var(--drums);box-shadow:0 0 12px rgba(242,84,91,.2)}
   .reh-live-dot{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--drums);margin-top:6px}
   .reh-live-dot i{width:8px;height:8px;border-radius:50%;background:var(--drums);animation:pulse 1.5s ease-in-out infinite}
@@ -467,7 +467,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.334';
+const VERSION='0.335';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -507,6 +507,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.335':[
+    'Done rehearsals are now dimmed to 50% so they’re easier to tell apart from upcoming ones at a glance.',
+  ],
   '0.334':[
     'Rehearsals: a "Cancel" button next to "Mark done" removes an upcoming rehearsal that isn’t happening (nothing was covered, so nothing is lost).',
     'Propose new time now supports several options at once — everyone marks availability per option (with a "N can make it" tally); accept one to move the rehearsal, or remove options.',
