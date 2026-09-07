@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.330**.
+  to confirm a deploy landed. Current version: **0.336**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -263,6 +263,18 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
   mode and the volume keys control that stream — a standalone media element ignores them. So `out`
   is routed **through the recording AudioContext** (`createMediaElementSource → gain →
   actx.destination`), which rides the same stream, restoring phone-button volume control.
+- **Backing loudness (v0.336)**: that same voice/communication mode **attenuates our output**, so the
+  backing sounded far quieter than in practice and the volume keys couldn't fix it. Two levers:
+  (1) the rendered mix's **stem region (≥ `R_LEAD`) is peak-normalized to 0.98** (up or down — also
+  tames a hot sum before the WAV clips; beeps keep their fixed level), and (2) the element chain is
+  now `createMediaElementSource → outGain → limiter → destination` where `outGain` is the user's
+  **BACKING boost** slider (1–4×, default 2, `localStorage sc_rec_backvol`, live via
+  `stemRecBackGainRef`) and the limiter (−1 dB, 20:1) stops it clipping. Shown in the Ready dialog
+  and the REC bar. The OS attenuation itself can't be undone from a browser.
+- **REC timer counts SONG time only (v0.336)**: the interval follows `out.currentTime − R_LEAD`
+  (0:00 through the count-in beeps and the silent Ta beats, counting from when the stems enter),
+  with a `stemRecPhase` hint (`count` → `ta` → `song`). `onstop` clears the timer **before**
+  `out.src=''` so a late tick can't zero the "N recorded" length.
 - **Sync via "Ta" calibration** — THE key mechanism, since output latency (esp. Bluetooth,
   ~300–450 ms) cannot be measured from clocks:
   - Count-in: **4 beeps** (beats 1–4, `BEAT=0.75s`), the user answers **"Ta" on beats 5–8**, stems
@@ -474,7 +486,7 @@ Currently logged events:
 - Don't introduce `localStorage`/`sessionStorage` assumptions that break first-load; existing keys are
   `sc_name`, `sc_board`, `sc_seen_activity`, `sc_instr` (comma-separated multi-instrument),
   `sc_seen_ver`, `sc_stem_[songId]`, `sc_stemrec_[songId]`, `sc_show`, `sc_rec_hp` (headphones
-  toggle), `sc_sync_out` (remembered Ta output-delay calibration, ms), `sc_ai_key` (owner's
+  toggle), `sc_rec_backvol` (stem-recording BACKING boost ×), `sc_sync_out` (remembered Ta output-delay calibration, ms), `sc_ai_key` (owner's
   Anthropic key for the in-app planner only — server chat uses a secret), `sc_chat_draft_[board]`
   (persisted manager-chat input, survives tab switches). (`sc_push_token` removed with FCM.)
 - Adding a new persisted field: update `defaultState()` AND `migrate()`.

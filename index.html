@@ -467,7 +467,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.335';
+const VERSION='0.336';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -507,6 +507,10 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.336':[
+    'Stem recording: the backing mix is much louder — it’s level-maximized and there’s a new BACKING boost slider (in the Ready dialog and while recording) with a limiter so it never distorts. The backing sounds quieter while the mic is open because the phone switches to call audio; raise BACKING to compensate.',
+    'Stem recording: the timer now starts when the song actually starts — it stays at 0:00 through the count-in beeps and the “Ta” calibration beats (with a hint showing which phase you’re in).',
+  ],
   '0.335':[
     'Done rehearsals are now dimmed to 50% so they’re easier to tell apart from upcoming ones at a glance.',
   ],
@@ -2974,6 +2978,16 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
   const [stemRecPrompt,setStemRecPrompt]=useState(false);
   const [stemRecHp,setStemRecHp]=useState(()=>{try{return localStorage.getItem('sc_rec_hp')==='1';}catch(_){return false;}});
   const setStemRecHpPersist=(v)=>{setStemRecHp(v);try{localStorage.setItem('sc_rec_hp',v?'1':'0');}catch(_){}};
+  // Backing boost during stem recording (×, persisted). While the mic is open the OS
+  // runs the session in voice/communication mode and attenuates our output, so the
+  // backing sounds much quieter than in practice — this gain (limited before the
+  // destination so it can't clip) is the user's lever to compensate. Ref = live node.
+  const [stemRecBackVol,setStemRecBackVol]=useState(()=>{try{const v=parseFloat(localStorage.getItem('sc_rec_backvol'));return isFinite(v)&&v>0?v:2;}catch(_){return 2;}});
+  const stemRecBackVolRef=useRef(stemRecBackVol);
+  const stemRecBackGainRef=useRef(null);
+  const setStemRecBackVolPersist=(v)=>{ setStemRecBackVol(v); stemRecBackVolRef.current=v; try{localStorage.setItem('sc_rec_backvol',String(v));}catch(_){} if(stemRecBackGainRef.current){ try{ stemRecBackGainRef.current.gain.value=v; }catch(_){} } };
+  // 'count' (beeps) → 'ta' (silent Ta beats) → 'song' (stems playing; timer counts).
+  const [stemRecPhase,setStemRecPhase]=useState(null);
   const [stemRecState,setStemRecState]=useState(null);
   const [stemRecTime,setStemRecTime]=useState(0);
   const [stemRecConfirm,setStemRecConfirm]=useState(false);
@@ -3086,15 +3100,35 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
         bs.start(R_LEAD);
       });
       const mix=await oc.startRendering();
+      // Level-maximize the STEM region (from R_LEAD): peak-normalize it to ~0.98.
+      // With the mic open the OS runs the session in voice/communication mode and
+      // attenuates our output (the backing sounded far quieter than in practice,
+      // and the phone volume keys couldn't fix it). We can't undo that attenuation,
+      // but a full-scale signal + the BACKING boost below gets the most out of it.
+      // Also protects a hot sum from clipping in the WAV. Beeps keep their level.
+      try{
+        const s0=Math.floor(R_LEAD*mix.sampleRate); let pk=0;
+        for(let c=0;c<mix.numberOfChannels;c++){ const d=mix.getChannelData(c); for(let i=s0;i<d.length;i++){ const a=Math.abs(d[i]); if(a>pk) pk=a; } }
+        if(pk>0){ const f=Math.min(8,0.98/pk); if(Math.abs(f-1)>0.01){ for(let c=0;c<mix.numberOfChannels;c++){ const d=mix.getChannelData(c); for(let i=s0;i<d.length;i++) d[i]*=f; } } }
+      }catch(_){}
       const outUrl=URL.createObjectURL(new Blob([encodeWav(mix)],{type:'audio/wav'}));
       const out=new Audio();
-      out.src=outUrl;out.preload='auto';
+      out.src=outUrl;out.preload='auto';out.volume=1;
       // Route the backing element THROUGH the recording AudioContext instead of
       // playing it as standalone media. While the mic is open the OS is in
       // "communication" audio mode and the volume keys control that stream — a
       // standalone media element ignores them, but the AudioContext output rides
       // the same stream, so the phone volume buttons work during recording.
-      try{ const outNode=actx.createMediaElementSource(out); const outGain=actx.createGain(); outNode.connect(outGain); outGain.connect(actx.destination); }catch(_){}
+      // Chain: element → boost gain (user "BACKING" slider, live) → limiter → out,
+      // so the boost can be cranked without clipping.
+      try{
+        const outNode=actx.createMediaElementSource(out);
+        const outGain=actx.createGain(); outGain.gain.value=stemRecBackVolRef.current;
+        const outLim=actx.createDynamicsCompressor();
+        outLim.threshold.value=-1;outLim.knee.value=0;outLim.ratio.value=20;outLim.attack.value=0.001;outLim.release.value=0.05;
+        outNode.connect(outGain);outGain.connect(outLim);outLim.connect(actx.destination);
+        stemRecBackGainRef.current=outGain;
+      }catch(_){ stemRecBackGainRef.current=null; }
       // Live Ta detection: collect ALL voice onsets in the Ta region, then
       // (at stop) find the single global shift that best aligns them to the
       // expected beat grid — immune to locking onto the wrong beat.
@@ -3163,12 +3197,16 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
       let recCap0=0;
       mr.onstart=()=>{recCap0=performance.now();};
       mr.onstop=async()=>{
+        // Stop the timer BEFORE tearing the element down: a tick after out.src=''
+        // would read currentTime 0 and wipe the recorded length shown in the dialog.
+        clearInterval(stemRecTimerRef.current);
+        setStemRecPhase(null);
+        stemRecBackGainRef.current=null;
         stream.getTracks().forEach(t=>t.stop());
         stemRecMeterStop();
         try{sp.disconnect();spMute.disconnect();}catch(_){}
         try{out.pause();out.src='';}catch(_){}
         URL.revokeObjectURL(outUrl);
-        clearInterval(stemRecTimerRef.current);
         const blob=new Blob(stemRecChunksRef.current,{type:mr.mimeType||'audio/webm'});
         if(blob.size<100){actx.close().catch(()=>{});setStemRecState(null);setStemRecTime(0);stemRecRestoreMix();return;}
         // Sync = where in the recording song-time 0 sits. Ta calibration is
@@ -3212,7 +3250,7 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
       stemRecPreMixRef.current=stemChansRef.current.map(c=>({id:c.id,muted:c.muted,soloed:c.soloed,vol:c.vol,custom:c.custom}));
       setStemChans(prev=>{const n=prev.map(c=>MY_INSTRS.includes(c.id)?{...c,muted:true,soloed:false,custom:false}:{...c,soloed:false});stemApplyMix(n);return n;});
       Object.values(stemAudiosRef.current).forEach(a=>{if(a){a.pause();a.currentTime=0;}});
-      stemRecReadyRef.current={out,mr,stream,actx,outUrl,getRecCap:()=>recCap0};
+      stemRecReadyRef.current={out,mr,stream,actx,outUrl,getRecCap:()=>recCap0,R_LEAD,TA0:B0+4*BEAT};
       setStemRecState('ready');
     }catch(e){
       if(stream)stream.getTracks().forEach(t=>t.stop());
@@ -3227,13 +3265,14 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
   const beginStemRec=()=>{
     const r=stemRecReadyRef.current;if(!r)return;
     stemRecReadyRef.current=null;
-    const {out,mr,getRecCap}=r;
+    const {out,mr,getRecCap,R_LEAD,TA0}=r;
     stemRecDRef.current=null;
     try{
       try{ r.actx&&r.actx.resume(); }catch(_){}
       mr.start(100);
       stemRecRef.current=mr;
       out.currentTime=0;
+      setStemRecPhase('count');
       setStemRecTaUi({hits:0,seen:0,dv:null});
       if(stemRecLiveRef.current)stemRecLiveRef.current.armed=true;
       out.play().catch(()=>{
@@ -3252,12 +3291,24 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
       [500,1000,1600,2200].forEach(ms=>setTimeout(takeD,ms));
       setStemRecState('recording');
       setStemRecTime(0);
-      stemRecTimerRef.current=setInterval(()=>setStemRecTime(t=>t+1),1000);
+      // The timer follows the backing element and only counts SONG time: it stays
+      // at 0:00 through the count-in beeps and the silent "Ta" beats (the delay
+      // calibration), and starts when the stems enter at R_LEAD.
+      clearInterval(stemRecTimerRef.current);
+      stemRecTimerRef.current=setInterval(()=>{
+        if(out.paused) return;                      // not started / ended / torn down
+        const pos=out.currentTime, t=pos-R_LEAD;
+        setStemRecPhase(t>=0?'song':(pos<TA0?'count':'ta'));
+        setStemRecTime(t>0?Math.floor(t):0);
+      },200);
     }catch(e){
       setFileMsg('Could not start recording.');
       try{r.stream.getTracks().forEach(t=>t.stop());}catch(_){}
       try{r.actx.close();}catch(_){}
       stemRecMeterStop();
+      clearInterval(stemRecTimerRef.current);
+      stemRecBackGainRef.current=null;
+      setStemRecPhase(null);
       setStemRecState(null);
       stemRecRestoreMix();
     }
@@ -3270,6 +3321,8 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
     try{r.out.pause();r.out.src='';}catch(_){}
     URL.revokeObjectURL(r.outUrl);
     stemRecMeterStop();
+    stemRecBackGainRef.current=null;
+    setStemRecPhase(null);
     setStemRecState(null);
     stemRecRestoreMix();
   };
@@ -3977,6 +4030,12 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
         <div className="rec-confirm-panel" style={{textAlign:'center'}}>
           <div className="modaltitle">Ready</div>
           <div style={{fontSize:12,color:'var(--muted)',marginBottom:14,lineHeight:1.5}}>Tap GO — you'll hear <b>4 slow beeps</b>. Keep the pulse going out loud: say <b>"Ta" on the next 4 silent beats</b> (this calibrates your delay). The stems start right after.</div>
+          <div className="stem-scrub" style={{display:'flex',alignItems:'center',gap:10,marginBottom:14,textAlign:'left'}}>
+            <span style={{fontSize:11,color:'var(--muted)',fontFamily:'var(--mono)',flexShrink:0}}>BACKING</span>
+            <input type="range" min="1" max="4" step="0.25" value={stemRecBackVol} onChange={e=>setStemRecBackVolPersist(parseFloat(e.target.value))}/>
+            <span style={{fontSize:11,fontFamily:'var(--mono)',width:38,textAlign:'right',flexShrink:0}}>{String(stemRecBackVol).replace(/\.?0+$/,'')}×</span>
+          </div>
+          <div style={{fontSize:11,color:'var(--muted)',marginBottom:14,lineHeight:1.4}}>Backing sounds quieter while the mic is open (the phone switches to call audio). Raise BACKING if you can't hear it — you can adjust it while recording too.</div>
           <button className="btn" data-coach="rec-go" style={{background:'var(--drums)',fontSize:16,padding:'12px 36px'}} onClick={beginStemRec}>🎙 GO</button>
           <div style={{marginTop:12}}><button className="btn ghost sm" onClick={cancelStemRecReady}>Cancel</button></div>
         </div>
@@ -3984,7 +4043,9 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
       {stemRecState==='recording' && <div className="stem-player" ref={stemBarRef} style={{padding:'10px 14px 14px'}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:14,flexWrap:'wrap'}}>
           <span style={{color:'var(--drums)',fontFamily:'var(--display)',fontSize:14,fontWeight:700,animation:'pulse 1.2s infinite'}}>🎙 REC</span>
-          <span style={{fontFamily:'var(--mono)',fontSize:22,fontWeight:700}}>{fmtSecs(stemRecTime)}</span>
+          <span style={{fontFamily:'var(--mono)',fontSize:22,fontWeight:700,opacity:stemRecPhase==='song'?1:.45}}>{fmtSecs(stemRecTime)}</span>
+          {stemRecPhase==='count' && <span style={{fontSize:12,fontFamily:'var(--mono)',color:'var(--warn)'}}>Count-in…</span>}
+          {stemRecPhase==='ta' && <span style={{fontSize:12,fontFamily:'var(--mono)',color:'var(--warn)'}}>Say “Ta” on the beats</span>}
           {stemRecTaUi && <span style={{fontSize:13,fontFamily:'var(--mono)',color:stemRecTaUi.hits>=2?'var(--ok)':'var(--muted)'}}>
             Ta {Array.from({length:4},(_,i)=>i<stemRecTaUi.hits?'✓':(i<stemRecTaUi.seen?'✗':'·')).join(' ')}
             {stemRecTaUi.dv!=null?' ~'+Math.round(stemRecTaUi.dv*1000)+'ms':''}
@@ -3995,6 +4056,11 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
           <div style={{flex:1,height:14,borderRadius:7,background:'var(--surface-3)',overflow:'hidden'}}>
             <div style={{height:'100%',width:Math.round(stemRecLevel*100)+'%',background:stemRecLevel>0.92?'var(--drums)':stemRecLevel>0.6?'var(--warn)':'var(--ok)',transition:'width .06s linear'}}/>
           </div>
+        </div>
+        <div className="stem-scrub" style={{marginTop:8,display:'flex',alignItems:'center',gap:10}}>
+          <span style={{fontSize:11,color:'var(--muted)',fontFamily:'var(--mono)',flexShrink:0}}>BACKING</span>
+          <input type="range" min="1" max="4" step="0.25" value={stemRecBackVol} onChange={e=>setStemRecBackVolPersist(parseFloat(e.target.value))}/>
+          <span style={{fontSize:11,fontFamily:'var(--mono)',width:38,textAlign:'right',flexShrink:0}}>{String(stemRecBackVol).replace(/\.?0+$/,'')}×</span>
         </div>
         <div style={{marginTop:12,display:'flex',justifyContent:'center'}}>
           <button className="btn" data-coach="rec-stop" style={{background:'var(--drums)'}} onClick={stopStemRec}>Stop</button>
