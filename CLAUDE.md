@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.336**.
+  to confirm a deploy landed. Current version: **0.337**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -129,6 +129,17 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
 - **Song row badges**: file count centered on file icon, song order index in rounded square,
   rehearsal count badge on cover art corner.
 - **Encore marking** with `★ Enc` pill.
+- **Add songs from a list (v0.337)**: "+ From list" in the add-bar opens `SongListImporter`. Paste
+  one `Title – Artist` per line (`SLI_SEP` accepts en/em dash, hyphen, tab, pipe, or 2+ spaces).
+  Each line is looked up on the **iTunes Search API** (free, keyless, CORS-friendly — runs in the
+  browser; `country=IL` when the line has Hebrew) for cover art (`artworkUrl100` → 600x600 URL,
+  stored directly in `song.cover`, no Storage upload), artist and length (`trackTimeMillis` → minutes,
+  1 decimal). `sliScore` ranks candidates (exact title/artist first; live/karaoke/remix penalized);
+  a per-row `<select>` lets the user pick another. **The user's own title is kept** (iTunes titles
+  carry "(Remastered)" noise). Lookups are paced **3.2s apart** — iTunes allows ~20 searches/min —
+  with a progress bar; Cancel/unmount stops the loop (`aliveRef`). Rows whose title already exists in
+  the library are marked `exists` and linked into the show (not duplicated). `addSongsBulk` commits
+  the whole batch in **one** `update` (one save, one activity line).
 - **Practice button**: per-song play icon colored by stem availability (red=none, yellow=partial,
   green=all 6 core stems). Opens the stem player.
 - **Band recording** (whole-band mic, `recState`/`recTime`) moved OFF the song row INTO the practice

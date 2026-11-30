@@ -467,7 +467,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.336';
+const VERSION='0.337';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -507,6 +507,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.337':[
+    'Setlist: new “+ From list” button — paste a list of songs (Title – Artist, one per line) and the app looks each one up for cover art, artist and length, lets you review the matches, then adds them all to the show in one go. Songs already in your library are added to the show instead of duplicated.',
+  ],
   '0.336':[
     'Stem recording: the backing mix is much louder — it’s level-maximized and there’s a new BACKING boost slider (in the Ready dialog and while recording) with a limiter so it never distorts. The backing sounds quieter while the mic is open because the phone switches to call audio; raise BACKING to compensate.',
     'Stem recording: the timer now starts when the song actually starts — it stays at 0:00 through the count-in beeps and the “Ta” calibration beats (with a hint showing which phase you’re in).',
@@ -2371,6 +2374,20 @@ function Setlist({state,update,goSongId,clearGoSong,showId,pickShow}){
     setSfuBusy(false);
   };
 
+  const [importing,setImporting]=useState(false);
+  // Bulk add from the list importer: ONE update for the whole batch (not 50
+  // separate saves). Songs already in the library are linked into the show
+  // instead of duplicated.
+  const addSongsBulk=(rows)=>{ update(s=>{
+    const sh=getShow(s,showId); let added=0,linked=0;
+    rows.forEach(r=>{
+      if(r.existingId){ const song=s.songs.find(x=>x.id===r.existingId); if(song&&sh&&!sh.setlist.some(e=>e.songId===song.id)){ sh.setlist.push({songId:song.id,parts:freshParts(),guests:[],encore:false,excluded:false}); linked++; } return; }
+      const song={id:uid(),files:[],cover:r.cover||'',notes:'',title:r.title,artist:r.artist||'',songKey:'',tempo:'',duration:r.duration||''};
+      s.songs.push(song); added++;
+      if(sh) sh.setlist.push({songId:song.id,parts:freshParts(),guests:[],encore:false,excluded:false});
+    });
+    logAct(s,'imported '+added+' song'+(added===1?'':'s')+' from a list'+(linked?' (+'+linked+' already in the library, added to the show)':''));
+    return s; }); setImporting(false); };
   const addSong=(data)=>{ update(s=>{
     const song={id:uid(),files:[],cover:'',notes:'',...data};
     s.songs.push(song);
@@ -2515,8 +2532,9 @@ function Setlist({state,update,goSongId,clearGoSong,showId,pickShow}){
       ))}
     </React.Fragment>);
 
-  const addBar = (!reorder && !adding && show && <div className="add-bar" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+  const addBar = (!reorder && !adding && !importing && show && <div className="add-bar" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
     <button className="btn ghost" onClick={()=>{setAdding(true);scScrollTop();}}>+ New song</button>
+    <button className="btn ghost" onClick={()=>{setImporting(true);scScrollTop();}}>+ From list</button>
     {poolSongsNotInShow.length>0 && <button className="btn ghost" onClick={()=>setAddExisting(true)}>+ Add existing</button>}
   </div>);
 
@@ -2528,6 +2546,7 @@ function Setlist({state,update,goSongId,clearGoSong,showId,pickShow}){
         <ShowSelector shows={state.shows} showId={showId} pickShow={pickShow}/>
         <div className="section-h">Setlist · {active.length}{excluded.length?(' · '+excluded.length+' out'):''}</div>
         {adding && <SongForm onSave={addSong} onCancel={()=>setAdding(false)}/>}
+        {importing && <SongListImporter existingSongs={state.songs} onImport={addSongsBulk} onCancel={()=>setImporting(false)}/>}
         {toolbar}
         {emptyStates}
         <div className="md">
@@ -2569,6 +2588,7 @@ function Setlist({state,update,goSongId,clearGoSong,showId,pickShow}){
       <ShowSelector shows={state.shows} showId={showId} pickShow={pickShow}/>
       <div className="section-h">Setlist · {active.length}{excluded.length?(' · '+excluded.length+' out'):''}</div>
       {adding && <SongForm onSave={addSong} onCancel={()=>setAdding(false)}/>}
+      {importing && <SongListImporter existingSongs={state.songs} onImport={addSongsBulk} onCancel={()=>setImporting(false)}/>}
       {toolbar}
       {emptyStates}
 
@@ -4101,6 +4121,120 @@ function SongForm({onSave,onCancel}){
         <button className="btn ghost" onClick={onCancel}>Cancel</button>
         <button className="btn" onClick={()=> f.title.trim() && onSave({...f,title:f.title.trim()})}>Add to setlist</button>
       </div>
+    </div>
+  );
+}
+// ---- Add songs from a pasted list (v0.337) ----
+// One "Title – Artist" per line. Each line is looked up on the iTunes Search API
+// (free, keyless, CORS-friendly, so it runs in the browser) for cover art, artist
+// and length; the user reviews/adjusts matches, then everything is added in one
+// save. The user's own title is kept (iTunes titles carry "(Remastered)" noise);
+// iTunes fills artist (if not given), cover (600x600 URL used directly) and length.
+// Lookups are paced ~3s apart — iTunes allows ~20 searches/min. Songs already in
+// the library are linked into the show instead of duplicated.
+const SLI_SEP=/\t|\s[–—-]\s|\s\|\s|\s{2,}/;
+function sliParseLines(text){
+  return String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    const parts=l.split(SLI_SEP).map(x=>x.trim()).filter(Boolean);
+    return {title:parts[0]||l, artist:parts.slice(1).join(' ')};
+  });
+}
+function sliNorm(s){ return String(s||'').toLowerCase().replace(/[\s\-–—_.,'"!?()\[\]\/:;&]+/g,' ').trim(); }
+function sliHasHebrew(s){ return /[֐-׿]/.test(s||''); }
+function sliScore(c,q){
+  const t=sliNorm(c.trackName), a=sliNorm(c.artistName), qt=sliNorm(q.title), qa=sliNorm(q.artist);
+  let sc=0;
+  if(t===qt) sc+=3; else if(t.indexOf(qt)>=0||qt.indexOf(t)>=0) sc+=2;
+  if(qa){ if(a===qa) sc+=3; else if(a.indexOf(qa)>=0||qa.indexOf(a)>=0) sc+=2; }
+  const noisy=/\b(live|karaoke|tribute|cover|remix|instrumental)\b/;
+  if(noisy.test(t+' '+a) && !noisy.test(qt+' '+qa)) sc-=2;   // prefer the original over live/karaoke versions
+  return sc;
+}
+function sliArt(url){ return url?String(url).replace(/\/\d+x\d+bb\./,'/600x600bb.'):''; }
+function sliMins(ms){ return ms?String(Math.round(ms/6000)/10):''; }
+function SongListImporter({existingSongs,onImport,onCancel}){
+  const [text,setText]=useState('');
+  const [rows,setRows]=useState(null);   // null = paste phase
+  const [running,setRunning]=useState(false);
+  const aliveRef=useRef(true);
+  useEffect(()=>()=>{aliveRef.current=false;},[]);   // Cancel/unmount stops the lookup loop
+  const start=async()=>{
+    const qs=sliParseLines(text); if(!qs.length) return;
+    const lib=existingSongs||[];
+    const init=qs.map(q=>{ const ex=lib.find(s=>sliNorm(s.title)===sliNorm(q.title)); return {q,status:ex?'exists':'pending',existingId:ex?ex.id:null,cands:[],pick:0,use:true}; });
+    setRows(init); setRunning(true);
+    for(let i=0;i<init.length;i++){
+      if(!aliveRef.current) return;
+      if(init[i].status==='exists') continue;
+      const q=init[i].q; let status='none',cands=[];
+      try{
+        const term=encodeURIComponent((q.title+' '+(q.artist||'')).trim());
+        const country=sliHasHebrew(q.title+q.artist)?'IL':'US';
+        const res=await fetch('https://itunes.apple.com/search?term='+term+'&entity=song&limit=5&country='+country);
+        if(res.ok){
+          const j=await res.json();
+          cands=(j.results||[]).map(c=>({trackName:c.trackName||'',artistName:c.artistName||'',album:c.collectionName||'',art:sliArt(c.artworkUrl100),mins:sliMins(c.trackTimeMillis),score:0}));
+          cands.forEach(c=>{c.score=sliScore(c,q);}); cands.sort((a,b)=>b.score-a.score);
+          if(cands.length) status='ok';
+        } else status='err';
+      }catch(_){ status='err'; }
+      if(!aliveRef.current) return;
+      setRows(prev=>prev.map((r,k)=>k===i?{...r,status,cands,pick:0}:r));
+      if(i<init.length-1) await new Promise(r=>setTimeout(r,3200));
+    }
+    if(aliveRef.current) setRunning(false);
+  };
+  const resolved=(rows||[]).filter(r=>r.status!=='pending').length;
+  const toAdd=(rows||[]).filter(r=>r.use);
+  const pickFor=(r)=>r.cands[r.pick]||null;
+  const setRow=(i,patch)=>setRows(p=>p.map((x,k)=>k===i?{...x,...patch}:x));
+  const finish=()=>{ onImport(toAdd.map(r=>{ const c=pickFor(r);
+    return r.existingId?{existingId:r.existingId}:{title:r.q.title,artist:r.q.artist||(c?c.artistName:''),cover:c?c.art:'',duration:c?c.mins:''}; })); };
+  const nParsed=sliParseLines(text).length;
+  return (
+    <div className="card" style={{marginTop:14,borderColor:'var(--line-2)'}}>
+      {!rows
+        ? <React.Fragment>
+            <div style={{fontSize:13,fontWeight:600,marginBottom:6}}>Add songs from a list</div>
+            <div style={{fontSize:12,color:'var(--muted)',lineHeight:1.5,marginBottom:8}}>One song per line as <b style={{color:'var(--text)'}}>Title – Artist</b> (a dash or a tab between them; the artist is optional). Each line is looked up for cover art, artist and length, and you review everything before it's added.</div>
+            <textarea className="inp" rows={8} dir="auto" value={text} onChange={e=>setText(e.target.value)} placeholder={'Starman – David Bowie\nFly Me to the Moon – Frank Sinatra'}/>
+            <div className="btnrow">
+              <button className="btn ghost" onClick={onCancel}>Cancel</button>
+              <button className="btn" disabled={!nParsed} onClick={start}>Look up{nParsed?' '+nParsed:''} song{nParsed===1?'':'s'}</button>
+            </div>
+          </React.Fragment>
+        : <React.Fragment>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:8}}>
+              <div style={{fontSize:13,fontWeight:600}}>{running?('Looking up… '+resolved+'/'+rows.length):('Review · '+toAdd.length+' of '+rows.length+' selected')}</div>
+              {running && <span style={{fontSize:11,color:'var(--muted)',fontFamily:'var(--mono)',flexShrink:0}}>~3s per song</span>}
+            </div>
+            {running && <div style={{height:4,borderRadius:2,background:'var(--line-2)',overflow:'hidden',marginBottom:10}}><div style={{height:'100%',width:Math.round(resolved/rows.length*100)+'%',background:'var(--ok)',transition:'width .3s'}}/></div>}
+            <div className="checklist">
+              {rows.map((r,i)=>{ const c=pickFor(r);
+                return (<div key={i} style={{display:'flex',gap:10,alignItems:'center',padding:'7px 0',borderBottom:'1px solid var(--line)',opacity:r.use?1:.45}}>
+                  <input type="checkbox" checked={r.use} onChange={e=>setRow(i,{use:e.target.checked})}/>
+                  <CoverThumb src={c?c.art:''} size={40} radius={8}/>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:13,fontWeight:600,direction:'ltr',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} dir="auto">{r.q.title}</div>
+                    <div style={{fontSize:11.5,color:'var(--muted)',direction:'ltr',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} dir="auto">
+                      {r.status==='pending' && 'Looking up…'}
+                      {r.status==='exists' && 'Already in your library — will be added to this show'}
+                      {r.status==='none' && ('No match found — added without cover'+(r.q.artist?' · '+r.q.artist:''))}
+                      {r.status==='err' && ('Lookup failed — added without cover'+(r.q.artist?' · '+r.q.artist:''))}
+                      {r.status==='ok' && c && ((r.q.artist||c.artistName)+(c.mins?' · '+c.mins+'m':'')+(c.album?' · '+c.album:''))}
+                    </div>
+                    {r.status==='ok' && r.cands.length>1 && <select className="inp" style={{marginTop:4,fontSize:11,padding:'3px 6px',height:'auto'}} value={r.pick} onChange={e=>setRow(i,{pick:+e.target.value})}>
+                      {r.cands.map((cc,k)=><option key={k} value={k}>{cc.trackName} — {cc.artistName}{cc.album?' ('+cc.album+')':''}</option>)}
+                    </select>}
+                  </div>
+                </div>);
+              })}
+            </div>
+            <div className="btnrow">
+              <button className="btn ghost" onClick={onCancel}>Cancel</button>
+              <button className="btn" disabled={running||!toAdd.length} onClick={finish}>Add {toAdd.length} to setlist</button>
+            </div>
+          </React.Fragment>}
     </div>
   );
 }
