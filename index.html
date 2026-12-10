@@ -290,6 +290,9 @@
   .song-action-row{display:flex;gap:8px;margin-bottom:10px}
   .song-action-btn{flex:1;padding:11px 0;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-family:var(--display);font-weight:600;font-size:13.5px;color:var(--text);cursor:pointer;text-align:center;transition:background .15s}
   .song-action-btn:active{background:var(--surface-3)}
+  .song-icon-btn.bs-btn{color:var(--bass);gap:5px;padding:6px 9px;border:1px solid var(--bass);border-radius:999px}
+  .bs-btn .bs-lbl{font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+  @media(max-width:480px){ .bs-btn .bs-lbl{display:none} .song-icon-btn.bs-btn{padding:6px} }
   .song-icon-btn{position:relative;background:none;border:none;color:var(--muted);cursor:pointer;padding:8px;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:color .15s;-webkit-tap-highlight-color:rgba(255,255,255,.1);touch-action:manipulation}
   .song-icon-btn:active{color:var(--text);background:var(--surface-3)}
   .song-icon-btn svg{pointer-events:none}
@@ -467,7 +470,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.337';
+const VERSION='0.338';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -507,6 +510,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.338':[
+    'Bass School: bass players get a 🎓 Bass School button on songs that have a bass learning page (parts, chords, levels, play-along). Its ‹ Soundcheck button brings you back to the same song.',
+  ],
   '0.337':[
     'Setlist: new “+ From list” button — paste a list of songs (Title – Artist, one per line) and the app looks each one up for cover art, artist and length, lets you review the matches, then adds them all to the show in one go. Songs already in your library are added to the show instead of duplicated.',
   ],
@@ -1109,6 +1115,25 @@ function setMyName(n){ MY_NAME=(n||'').trim(); try{ localStorage.setItem('sc_nam
 let MY_INSTRS=[]; try{ const raw=localStorage.getItem('sc_instr')||''; MY_INSTRS=raw?raw.split(',').filter(Boolean):[]; }catch(_){}
 function setMyInstrs(ids){ MY_INSTRS=Array.isArray(ids)?ids.filter(Boolean):[]; try{ localStorage.setItem('sc_instr',MY_INSTRS.join(',')); }catch(_){} }
 function isMyInstr(id){ return MY_INSTRS.length===0||MY_INSTRS.includes(id); }
+// ---- Bass School (v0.338) ----
+// The bass player's per-song learning pages, a separate private site (Cloudflare sign-in). Shown ONLY when 'bass' is
+// among the chosen instruments. A song has a page when it has a link file pointing at the site (any section), or when
+// its title is in BASS_SCHOOL_SONGS. Opening it leaves Soundcheck in the same tab with ?back=<this page>; the page's
+// "‹ Soundcheck" button returns here, and sc_bs_return reopens the same song on the Setlist tab.
+const BASS_SCHOOL='https://bass.moments-cloud.workers.dev/';
+const BASS_SCHOOL_SONGS={'goodbye yellow brick road':'ybr','chalalit':'chalalit','חללית':'chalalit','the final countdown':'final-countdown','final countdown':'final-countdown'};
+function bassSchoolUrl(s){
+  if(!s||!MY_INSTRS.includes('bass')) return '';
+  const f=(s.files||[]).find(x=>x.kind==='link'&&(x.url||'').indexOf(BASS_SCHOOL)===0); if(f) return f.url;
+  const k=(s.title||'').toLowerCase().replace(/[.,!?'"’()–-]/g,' ').replace(/\s+/g,' ').trim();
+  return BASS_SCHOOL_SONGS[k]?BASS_SCHOOL+BASS_SCHOOL_SONGS[k]+'/':'';
+}
+function openBassSchool(s,url){
+  try{ sessionStorage.setItem('sc_bs_return',s.id); }catch(_){}
+  const u=new URL(url); u.searchParams.set('back',location.href.split('#')[0]); location.href=u.toString();
+}
+// Came back with the browser's Back and the page was restored as it was: nothing to reopen.
+window.addEventListener('pageshow',e=>{ if(e.persisted){ try{ sessionStorage.removeItem('sc_bs_return'); }catch(_){} } });
 function getSavedShow(){ try{ return localStorage.getItem('sc_show')||''; }catch(_){ return ''; } }
 function setSavedShow(id){ try{ localStorage.setItem('sc_show',id||''); }catch(_){} }
 function actorName(){ return MY_NAME || 'Someone'; }
@@ -1631,7 +1656,7 @@ function App(){
   const [phase,setPhase]=useState('loading');
   const [user,setUser]=useState(null);
   const [state,setState]=useState(null);
-  const [tab,setTab]=useState('stage');
+  const [tab,setTab]=useState(()=>{ try{ if(sessionStorage.getItem('sc_bs_return')) return 'setlist'; }catch(_){} return 'stage'; }); // back from Bass School: Setlist
   // Guided-tour ("Show me how to…") state. `coach` = {id, step, steps, opts} or null.
   const [coach,setCoach]=useState(null);
   const startCoach=(id,opts={})=>{ const steps=buildTour(id,opts,state); if(steps&&steps.length){ setCoach({id,opts,step:0,steps}); } };
@@ -1639,7 +1664,7 @@ function App(){
   const coachExit=()=>setCoach(null);
   const [selectedShowId,setSelectedShowId]=useState(getSavedShow);
   const pickShow=(id)=>{ setSelectedShowId(id); setSavedShow(id); };
-  const [goSongId,setGoSongId]=useState(null);
+  const [goSongId,setGoSongId]=useState(()=>{ try{ const id=sessionStorage.getItem('sc_bs_return'); sessionStorage.removeItem('sc_bs_return'); return id||null; }catch(_){ return null; } }); // …and its song open
   const [authMsg,setAuthMsg]=useState('');
   const [sending,setSending]=useState(false);
   const [sentTo,setSentTo]=useState('');
@@ -2626,6 +2651,7 @@ function Setlist({state,update,goSongId,clearGoSong,showId,pickShow}){
 
 function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,compact,selected,scrollInto,rehearsals,showId}){
   const r=entryReadiness(s);
+  const bsUrl=bassSchoolUrl(s); // Bass School (bass players only)
   const [linkMode,setLinkMode]=useState(false);
   const [linkUrl,setLinkUrl]=useState('');
   const [linkName,setLinkName]=useState('');
@@ -3738,6 +3764,10 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
           <button className="song-icon-btn" data-coach={'practice-'+s.id} style={{color:stemBtnColor}} onClick={e=>{e.stopPropagation();openStemPlayer();}} title="Practice">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
           </button>
+          {bsUrl && <button className="song-icon-btn bs-btn" onClick={e=>{e.stopPropagation();openBassSchool(s,bsUrl);}} title="Bass School" aria-label="Bass School">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/><path d="M22 10v6"/></svg>
+            <span className="bs-lbl">Bass School</span>
+          </button>}
         </div>
       </div>
       <div className="song-prog"><div className="pf" style={{width:(r*100)+'%',background:meterColor(r)}}/></div>
