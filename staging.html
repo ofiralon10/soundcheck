@@ -470,7 +470,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.338';
+const VERSION='0.339';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -510,6 +510,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.339':[
+    'Bass School: the song\'s stems now go along, so Bass School plays them (with your stem volumes) instead of a synth, with a Bass 0 / 50 / 100 / 150% control.',
+  ],
   '0.338':[
     'Bass School: bass players get a 🎓 Bass School button on songs that have a bass learning page (parts, chords, levels, play-along). Its ‹ Soundcheck button brings you back to the same song.',
   ],
@@ -1128,9 +1131,27 @@ function bassSchoolUrl(s){
   const k=(s.title||'').toLowerCase().replace(/[.,!?'"’()–-]/g,' ').replace(/\s+/g,' ').trim();
   return BASS_SCHOOL_SONGS[k]?BASS_SCHOOL+BASS_SCHOOL_SONGS[k]+'/':'';
 }
+// The song's stems go along (?stems=): one per kind, without the metronome, with the volumes set in the stem player
+// (80 = as recorded). Bass School mixes them and lets the bass level change; "none" tells it this song has none.
+function bassSchoolStems(s){
+  let vols=[]; try{ vols=JSON.parse(localStorage.getItem('sc_stem_'+s.id))||[]; }catch(_){}
+  const seen={}, list=[];
+  (s.files||[]).forEach(f=>{
+    if(!f.stem||f.type!=='audio'||!f.url) return;
+    const cat=f.cat==='original'?'other':(f.cat||'other');
+    if(cat==='metronome'||seen[cat]) return; seen[cat]=true;
+    const v=vols.find(x=>x.id===cat)||{};
+    list.push([cat,f.url,typeof v.vol==='number'?v.vol:80,!!v.muted]);
+  });
+  if(!list.length) return 'none';
+  // the addresses share a long beginning: send it once
+  let p=list[0][1]; list.forEach(x=>{ while(x[1].indexOf(p)!==0) p=p.slice(0,-1); });
+  const json=JSON.stringify({p, s:list.map(x=>[x[0],x[1].slice(p.length),x[2],x[3]])});
+  return btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
 function openBassSchool(s,url){
   try{ sessionStorage.setItem('sc_bs_return',s.id); }catch(_){}
-  const u=new URL(url); u.searchParams.set('back',location.href.split('#')[0]); location.href=u.toString();
+  const u=new URL(url); u.searchParams.set('back',location.href.split('#')[0]); u.searchParams.set('stems',bassSchoolStems(s)); location.href=u.toString();
 }
 // Came back with the browser's Back and the page was restored as it was: nothing to reopen.
 window.addEventListener('pageshow',e=>{ if(e.persisted){ try{ sessionStorage.removeItem('sc_bs_return'); }catch(_){} } });
