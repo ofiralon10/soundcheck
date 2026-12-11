@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.339**.
+  to confirm a deploy landed. Current version: **0.340**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -444,15 +444,20 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
 - Reset everything: clears all songs/rehearsals/concert data.
 - Testing & staging: clone live board to staging.
 
-## Bass School (v0.338+)
+## Bass School (v0.338+, inside Soundcheck since v0.340)
 
-The bass player's per-song learning pages, a **separate site** (`https://bass.moments-cloud.workers.dev`, a
-Cloudflare Worker whose source is on the owner's PC, not in this repo) that Soundcheck opens from a 🎓 button.
-**Read `Bass School/BASS_SCHOOL_FOR_SOUNDCHECK.md` before touching anything Bass School-related**: it holds the
-button/URL rules (`bassSchoolUrl`, `BASS_SCHOOL_SONGS`), the `?back=` / `?stems=` contract and its base64url
-payload (change the parser in all three site pages if you change it), the CORS/CSP requirements (keep the bucket's
-GET from `*`; stem URLs must stay `firebasestorage.googleapis.com`), beat maps, and the add-a-song procedure.
-Never iframe the site (Cloudflare Access cookie is blocked there).
+The bass player's per-song learning page, opened from a 🎓 button (bass players only). **Read
+`Bass School/BASS_SCHOOL_FOR_SOUNDCHECK.md` (section 0 first) before touching anything Bass School-related.**
+- **`bass.html`** in the repo root is ONE engine page for every song, served beside `index.html` (same sign-in).
+  **It is generated — never hand-edit it**; its source and build script are on the owner's PC
+  (`C:\Users\Administrator\Bass Practice\site\tools\soundcheck\build.js`). Deploy = commit `bass.html` like the apps.
+- A song's lesson is **data**: a file named `*.bass.json` among the song's files (uploaded with + Add in the Bass
+  section). `bassSchoolUrl` (`BASS_LESSON`) then returns `bass.html?board=&song=`; the page reads the board itself
+  (lesson, stems + `sc_stem_` volumes, and the original recording = the audio file named by the lesson's `audio.file`).
+  **Adding a song needs no app change and no version bump.** Ticks save to Storage `bassticks/<uid>/…`.
+- The old separate site (`https://bass.moments-cloud.workers.dev`, Cloudflare) remains only as a fallback for songs
+  that have no lesson file yet (`BASS_SCHOOL_SONGS` title map / link file, `?stems=` handoff). Never iframe it. Keep the
+  bucket's GET from `*` and stem URLs on `firebasestorage.googleapis.com` (bass.html checks that origin too).
 
 ## Activity feed / notifications
 

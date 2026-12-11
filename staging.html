@@ -470,7 +470,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.339';
+const VERSION='0.340';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -510,6 +510,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.340':[
+    'Bass School now lives inside Soundcheck: same sign-in, no separate site. A song gets its 🎓 button when a Bass School lesson file is added to its Bass files, so new songs no longer need an app update.',
+  ],
   '0.339':[
     'Bass School: the song\'s stems now go along, so Bass School plays them (with your stem volumes) instead of a synth, with a Bass 0 / 50 / 100 / 150% control.',
   ],
@@ -1118,15 +1121,21 @@ function setMyName(n){ MY_NAME=(n||'').trim(); try{ localStorage.setItem('sc_nam
 let MY_INSTRS=[]; try{ const raw=localStorage.getItem('sc_instr')||''; MY_INSTRS=raw?raw.split(',').filter(Boolean):[]; }catch(_){}
 function setMyInstrs(ids){ MY_INSTRS=Array.isArray(ids)?ids.filter(Boolean):[]; try{ localStorage.setItem('sc_instr',MY_INSTRS.join(',')); }catch(_){} }
 function isMyInstr(id){ return MY_INSTRS.length===0||MY_INSTRS.includes(id); }
-// ---- Bass School (v0.338) ----
-// The bass player's per-song learning pages, a separate private site (Cloudflare sign-in). Shown ONLY when 'bass' is
-// among the chosen instruments. A song has a page when it has a link file pointing at the site (any section), or when
-// its title is in BASS_SCHOOL_SONGS. Opening it leaves Soundcheck in the same tab with ?back=<this page>; the page's
-// "‹ Soundcheck" button returns here, and sc_bs_return reopens the same song on the Setlist tab.
+// ---- Bass School (v0.338; inside Soundcheck since v0.340) ----
+// The bass player's per-song learning page. Shown ONLY when 'bass' is among the chosen instruments.
+// v0.340: a song has a lesson when one of its files is named "<anything>.bass.json" (uploaded like any file, normally
+// in the Bass section). The 🎓 button then opens bass.html (same site, same sign-in) with ?board=&song=; that page reads
+// the board itself, so the lesson, the stems, their volumes and the original recording need no handoff, and a new song
+// needs NO app change. Opening it leaves Soundcheck in the same tab with ?back=<this page>; the page's "‹ Soundcheck"
+// button returns here, and sc_bs_return reopens the same song on the Setlist tab.
+// Old way, kept until every song has its lesson file: a link file pointing at the separate Cloudflare site, or a title
+// in BASS_SCHOOL_SONGS; those still get ?stems=.
+const BASS_LESSON=/\.bass\.json$/i;
 const BASS_SCHOOL='https://bass.moments-cloud.workers.dev/';
 const BASS_SCHOOL_SONGS={'goodbye yellow brick road':'ybr','chalalit':'chalalit','חללית':'chalalit','the final countdown':'final-countdown','final countdown':'final-countdown'};
 function bassSchoolUrl(s){
   if(!s||!MY_INSTRS.includes('bass')) return '';
+  if((s.files||[]).some(x=>x.url&&BASS_LESSON.test(x.name||''))) return 'bass.html?board='+encodeURIComponent(BOARD)+'&song='+encodeURIComponent(s.id);
   const f=(s.files||[]).find(x=>x.kind==='link'&&(x.url||'').indexOf(BASS_SCHOOL)===0); if(f) return f.url;
   const k=(s.title||'').toLowerCase().replace(/[.,!?'"’()–-]/g,' ').replace(/\s+/g,' ').trim();
   return BASS_SCHOOL_SONGS[k]?BASS_SCHOOL+BASS_SCHOOL_SONGS[k]+'/':'';
@@ -1151,7 +1160,7 @@ function bassSchoolStems(s){
 }
 function openBassSchool(s,url){
   try{ sessionStorage.setItem('sc_bs_return',s.id); }catch(_){}
-  const u=new URL(url); u.searchParams.set('back',location.href.split('#')[0]); u.searchParams.set('stems',bassSchoolStems(s)); location.href=u.toString();
+  const u=new URL(url,location.href); u.searchParams.set('back',location.href.split('#')[0]); if(u.origin!==location.origin) u.searchParams.set('stems',bassSchoolStems(s)); location.href=u.toString();
 }
 // Came back with the browser's Back and the page was restored as it was: nothing to reopen.
 window.addEventListener('pageshow',e=>{ if(e.persisted){ try{ sessionStorage.removeItem('sc_bs_return'); }catch(_){} } });

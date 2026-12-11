@@ -5,6 +5,47 @@ Soundcheck opens. Written 2026-12-11, when Soundcheck was at **v0.339** (product
 
 ---
 
+## 0. READ FIRST: since v0.340 Bass School lives inside Soundcheck
+
+Decided with the owner on 2026-12-12: stop adding songs to the separate Cloudflare site. Sections 1–7 below describe
+that OLD site; it still works for the three songs already on it (YBR, Chalalit, The Final Countdown) and is the
+fallback until their lesson files are uploaded. Everything new follows this section.
+
+- **`bass.html`** (repo root, served by GitHub Pages beside `index.html`) is ONE page for every song: the engine once,
+  no song in it. **It is generated — do not hand-edit it.** Source: `C:\Users\Administrator\Bass Practice\site\tools\soundcheck\`
+  (`build.js` takes the engine from the `yaldei-hayareach` page in `public/`, applies the per-song generalisations,
+  and adds `loader.js` + `prelude.js`). Run `node build.js` there; it rewrites `bass.html` here and `songs/*.bass.json`.
+- **A song's lesson is data**: a file named `<anything>.bass.json` among the song's files (upload it with **+ Add** in
+  the **Bass** section of the Files modal). Nothing in it is run as code or inserted as html; colours must be `#hex`.
+  Shape (`v:1`): `title`, `h1`/`facts` (text segments, `{he}` Hebrew, `{b}` bold), `chordNote`, `legendOut`, `legendKey`,
+  `songLevels[]`, `theme{light,dark}` (CSS variable → hex, incl. `m-<part>`/`o-<part>`), `bpm`, `firstBar`, `lastBar`,
+  `half[]`, `audio{file,beats[]}`, `names[12]` (note spelling), `keys[]` (`name,tonic,sharps|flats,set[]`, optional
+  `from`/`to` bars for a section in another key, `roman{}`, `deg{}`, `out{}` = this key's own words for outside notes),
+  `rows[][]`, `start{mod,app}`, `bars{}`, `chords{}`, `mods{}` (same as the old pages' `MODS`), flags `padRows`,
+  `introRow`, `peek`.
+- **The button**: `bassSchoolUrl(s)` returns `bass.html?board=<BOARD>&song=<id>` when the song has a `.bass.json` file
+  (`BASS_LESSON`), bass players only. `openBassSchool` adds `?back=`; `?stems=` is sent only to the old site.
+  **A new song needs no app change and no version bump.**
+- **What `bass.html` does on load** (`loader.js`): Firebase compat app/auth/firestore/storage with the same config →
+  the user is already signed in (same origin) → reads `boards/<board>` → finds the song → fetches the lesson file →
+  takes the song's stems (`f.stem`, one per kind, no metronome, volumes from `localStorage sc_stem_<songId>`) → and the
+  **original recording** = a non-stem audio file of the song whose name equals `audio.file` exactly (case-insensitive),
+  e.g. `Yaldei Hayareach original.mp3`, also uploaded with + Add in the Bass section. Stems win over the recording when
+  both exist (same as before). Not signed in / no lesson → a plain message.
+- **Ticks** ("I can play this level") save to Storage at `bassticks/<uid>/<board>_<songId>.json` (the existing storage
+  rules allow any signed-in user; no rule change), and to `localStorage` under `bs_<board>_<songId>_`. Ticks made on
+  the old Cloudflare site do not carry over.
+- **Testing without Firebase**: serve a folder holding `bass.html` and open
+  `bass.html?local=<path>/x.bass.json` on localhost (a `song.mp3` beside the json is the recording).
+- **Adding a song now**: write the song's data the same way as before (section 5 of this file: bars, chords, parts,
+  beat map) — today that still means making a page under `public/<slug>/` from the newest one and adding it to `SONGS`
+  in `build.js`, which converts it to `<slug>.bass.json`. Then upload the json (and the recording, if the lesson names
+  one) to the song's Bass section. Do not deploy the Cloudflare site for it.
+- **Checked 2026-12-12 (locally)**: for all four songs the new page gives exactly the same notes at every level and the
+  same "why" text for every note as the old pages; plan, staff (sharp and flat key signatures), chords and song tabs
+  render; the recording plays. **Not yet checked on the real site**: sign-in, reading the board, stems, ticks saving.
+- Ready-to-upload files: `C:\Users\Administrator\Downloads\SoundcheckStems\BassSchool\<song>\`.
+
 ## 1. What it is and why
 
 - The owner (bass player) wants to **memorize basslines long-term**: what to play and how it sounds, not technique.
