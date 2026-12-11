@@ -444,6 +444,16 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
 - Reset everything: clears all songs/rehearsals/concert data.
 - Testing & staging: clone live board to staging.
 
+## Bass School (v0.338+)
+
+The bass player's per-song learning pages, a **separate site** (`https://bass.moments-cloud.workers.dev`, a
+Cloudflare Worker whose source is on the owner's PC, not in this repo) that Soundcheck opens from a 🎓 button.
+**Read `Bass School/BASS_SCHOOL_FOR_SOUNDCHECK.md` before touching anything Bass School-related**: it holds the
+button/URL rules (`bassSchoolUrl`, `BASS_SCHOOL_SONGS`), the `?back=` / `?stems=` contract and its base64url
+payload (change the parser in all three site pages if you change it), the CORS/CSP requirements (keep the bucket's
+GET from `*`; stem URLs must stay `firebasestorage.googleapis.com`), beat maps, and the add-a-song procedure.
+Never iframe the site (Cloudflare Access cookie is blocked there).
+
 ## Activity feed / notifications
 
 `logAct(state, text)` appends `{id, ts, who, text}` capped at 40 entries. Header bell shows a quiet
