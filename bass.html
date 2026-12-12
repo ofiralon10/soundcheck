@@ -139,6 +139,8 @@ input.hlsw:checked{background:#E8B800}input.hlsw:checked::after{left:16px}
 .sw-ctl{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .pstaff{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:2px 4px 8px;overscroll-behavior:contain}
 .pline svg{display:block}.pline{cursor:pointer}
+/* what comes after (and before) the selected part: shown, but faded */
+.pline,.pcap{transition:opacity .3s}.pline.far,.pcap.far{opacity:.5}
 .prow .seg button{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .pcap{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.85rem;padding:8px 4px 0}
 .pcap span{font-weight:400}
@@ -684,25 +686,30 @@ function selPart(sel,keep){if(!keep)Player.stop();PSEL=sel;const pat=sel.kind===
   /* the level menu: as many levels as the part's richest pattern; the name when every pattern shares it */
   const n=lvCount(sel),nm=k=>{const ns=[...new Set(sel.ts.map(t=>{const lv=MODS[t.mod].levels;return lv[Math.min(k,lv.length)-1].n;}))];return ns.length===1?` · ${ns[0]}`:"";};
   $("#pdLvl").replaceChildren(...Array.from({length:n},(_,i)=>el("option",{value:i+1},`Level ${i+1}${nm(i+1)}`)));$("#pdLvl").value=String(Math.min(PLVL,n));
-  drawLines();Player.sync();$("#pdStaff").scrollTop=0;}
+  /* playing on into the next part: its lines are already there, so only the fading moves and the page stays put */
+  if(keep&&PLINES.length&&PLINES[0].a<=sel.a&&PW===$("#pdStaff").clientWidth)fadeLines();else{drawLines();$("#pdStaff").scrollTop=0;}Player.sync();}
+function fadeLines(){for(const l of PLINES){const far=l.a<PSEL.a||l.a>PSEL.b;l.line.classList.toggle("far",far);if(l.cap)l.cap.classList.toggle("far",far);}}
 $("#pdLvl").addEventListener("change",e=>{PLVL=+e.target.value;lsSet("plvl",PLVL);drawLines();Player.relevel();});
 $("#pdLearn").addEventListener("click",()=>{if(PSEL&&PSEL.kind==="pat")goLearn(PSEL.t.mod,PSEL.t);});
-/* lines of 4 bars on a tablet (2 on a narrow screen), starting again at each pattern; every line the same scale */
+/* lines of 4 bars on a tablet (2 on a narrow screen), starting again at each pattern; every line the same scale.
+   The selected part comes first, then the rest of the song, faded */
 function drawLines(){const box=$("#pdStaff"),cw=box.clientWidth-10;if(!PSEL||cw<=0)return;PW=box.clientWidth;box.textContent="";PLINES=[];PCUR=null;
-  const n=cw>=860?4:cw>=420?2:1,L=Math.min(PLVL,lvCount(PSEL));
-  for(const t of PSEL.ts){if(PSEL.ts.length>1)box.append(el("div",{class:"pcap"},el("i",{class:"sw",style:`--c:${colorOf(t.mod)}`}),t.nm,el("span",{class:"muted"},t.a===t.b?`bar ${t.a}`:`bars ${t.a}–${t.b}`)));
+  const n=cw>=860?4:cw>=420?2:1,L=PLVL;let sec=PSEL.ts[0].sec;
+  for(const t of TL){if(t.a<PSEL.a)continue;let cap=el("div",{class:"pcap"},el("i",{class:"sw",style:`--c:${colorOf(t.mod)}`}),t.sec===sec?t.nm:fullName(t),el("span",{class:"muted"},t.a===t.b?`bar ${t.a}`:`bars ${t.a}–${t.b}`));sec=t.sec;box.append(cap);
     for(let a=t.a;a<=t.b;a+=n){const b=Math.min(t.b,a+n-1),line=el("div",{class:"pline"}),sp=markAttn(span(a,b,Array.from({length:b-a+1},(_,k)=>lvBar(t,L,a+k))),L);box.append(line);
-      const pl={a,b,line,sp,r:renderStaff(line,sp,t.mod,null,null)};PLINES.push(pl);line.addEventListener("click",e=>Player.seekAt(pl,e));}}
+      const pl={a,b,line,cap,sp,r:renderStaff(line,sp,t.mod,null,null)};cap=null;PLINES.push(pl);line.addEventListener("click",e=>Player.seekAt(pl,e));}}
   const ref=Math.max(...PLINES.map(l=>+l.r.ph.ownerSVGElement.getAttribute("width")*Math.max(1,n/(l.b-l.a+1)))),k=Math.min(1.15,cw/ref);
-  for(const l of PLINES){const s=l.r.ph.ownerSVGElement;s.style.width=s.getAttribute("width")*k+"px";s.style.height=s.getAttribute("height")*k+"px";}Player.redraw();}
+  for(const l of PLINES){const s=l.r.ph.ownerSVGElement;s.style.width=s.getAttribute("width")*k+"px";s.style.height=s.getAttribute("height")*k+"px";}fadeLines();Player.redraw();}
 new ResizeObserver(()=>{const w=$("#pdStaff").clientWidth;if(w>0&&Math.abs(w-PW)>8)drawLines();}).observe($("#pdStaff"));
-/* the page turn: a quick, smooth glide (0.25 s, easing out), the same on every browser; a touch or wheel stops it */
-let GLIDE=0;function glide(box,to,ms=250){cancelAnimationFrame(GLIDE);to=Math.max(0,Math.min(to,box.scrollHeight-box.clientHeight));const from=box.scrollTop,d=to-from,t0=performance.now();if(Math.abs(d)<2){box.scrollTop=to;return;}
+/* the page turn: a smooth glide (0.5 s, easing out), the same on every browser; a touch or wheel stops it */
+let GLIDE=0;function glide(box,to,ms=500){cancelAnimationFrame(GLIDE);to=Math.max(0,Math.min(to,box.scrollHeight-box.clientHeight));const from=box.scrollTop,d=to-from,t0=performance.now();if(Math.abs(d)<2){box.scrollTop=to;return;}
   const step=t=>{const p=Math.min(1,(t-t0)/ms);box.scrollTop=from+d*(1-Math.pow(1-p,3));if(p<1&&Date.now()-PUSER>300)GLIDE=requestAnimationFrame(step);};GLIDE=requestAnimationFrame(step);}
 /* the progress line: u is the position in the whole song (in 16ths), or null to hide it */
 function partsHead(u){const box=$("#pdStaff");
-  for(const l of PLINES){const inside=u!=null&&u>=START[l.a]&&u<START[l.b+1],x=inside?l.r.xOf(u-START[l.a]):-10;l.r.ph.setAttribute("x1",x);l.r.ph.setAttribute("x2",x);
-    if(inside&&l!==PCUR){PCUR=l;if(Date.now()-PUSER>4000){const br=box.getBoundingClientRect(),lr=l.line.getBoundingClientRect(),cap=l.line.previousElementSibling&&l.line.previousElementSibling.classList.contains("pcap")?28:4;glide(box,box.scrollTop+lr.top-br.top-cap);}}}
+  PLINES.forEach((l,i)=>{const inside=u!=null&&u>=START[l.a]&&u<START[l.b+1],x=inside?l.r.xOf(u-START[l.a]):-10;if(x!==l.x){l.x=x;l.r.ph.setAttribute("x1",x);l.r.ph.setAttribute("x2",x);}
+    /* the page turns only when it has to: as the last line in full view starts playing (or a line out of view does), it moves to the top */
+    if(inside&&l!==PCUR){PCUR=l;if(Date.now()-PUSER>4000){const br=box.getBoundingClientRect(),seen=q=>{const r=q.line.getBoundingClientRect();return r.top>=br.top-4&&r.bottom<=br.bottom+3;},nx=PLINES[i+1];
+      if(!seen(l)||nx&&!seen(nx))glide(box,box.scrollTop+l.line.getBoundingClientRect().top-br.top-(l.cap?28:4));}}});
   if(u==null)PCUR=null;}
 /* playing: the pattern, the whole part, or from here to the end of the song. A song with a recording (AUDIO: the time of
    every beat, so bars map to seconds) plays the original; without one, the bass at the chosen level. The staff follows,
@@ -783,7 +790,10 @@ const Player=(()=>{const A0=typeof AUDIO==="object"?AUDIO:null,A=A0&&(STEMS||A0.
   function seekAt(pl,e){if(!PSEL)return;const svg=pl.r.ph.ownerSVGElement,rc=svg.getBoundingClientRect(),x=(e.clientX-rc.left)*svg.viewBox.baseVal.width/rc.width,tot=pl.sp.total;
     let lo=0,hi=tot;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(pl.r.xOf(m)<x)lo=m;else hi=m;}
     const nt=pl.sp.notes.filter(n=>!n.silent&&n.s<=lo+.3).pop(),u=START[pl.a]+Math.max(0,Math.min(tot-.01,nt&&lo-nt.s<4?nt.s:Math.floor(lo)));
-    if(on){if(A){au.currentTime=Math.max(0,tOf(u)+SY/1000);lastU=u;}else{const m=mode;tok++;on=false;start(m,u);}}
+    /* a tap on a faded line: that part becomes the selected one, and playing (if it was) carries on from there */
+    if(u<START[PSEL.a]||u>=START[PSEL.b+1]){const was=on,m=mode,t=blkAt(pl.a);if(was){tok++;on=false;if(au)au.pause();}else stop();
+      selPart(PSEL.kind==="pat"?{kind:"pat",t}:{kind:"sec",sec:t.sec},true);if(was){PCUR=pl;start(m,u).catch(()=>stop());return;}cue=u;}
+    else if(on){if(A){au.currentTime=Math.max(0,tOf(u)+SY/1000);lastU=u;}else{const m=mode;tok++;on=false;start(m,u);}}
     else if(mode&&resume!=null){resume=u;lastU=u;}else cue=u;
     PCUR=pl;partsHead(u);}
   /* on a computer: the space bar pauses and continues what was playing (nothing yet: plays the selection) */
