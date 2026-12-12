@@ -12,7 +12,7 @@ that OLD site; it still works for the three songs already on it (YBR, Chalalit, 
 fallback until their lesson files are uploaded. Everything new follows this section.
 
 - **`bass.html`** (repo root, served by GitHub Pages beside `index.html`) is ONE page for every song: the engine once,
-  no song in it. **It is generated — do not hand-edit it.** Source: `C:\Users\Administrator\Bass Practice\site\tools\soundcheck\`
+  no song in it. **It is generated — do not hand-edit it.** Source: `D:\Claude\Soundcheck\_local\bass-school-site\tools\soundcheck\`
   (`build.js` takes the engine from the `yaldei-hayareach` page in `public/`, applies the per-song generalisations,
   and adds `loader.js` + `prelude.js`). Run `node build.js` there; it rewrites `bass.html` here and `songs/*.bass.json`.
 - **A song's lesson is data**: a file named `<anything>.bass.json` among the song's files (upload it with **+ Add** in
@@ -24,7 +24,7 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   `rows[][]`, `start{mod,app}`, `bars{}`, `chords{}`, `mods{}` (same as the old pages' `MODS`), flags `padRows`,
   `introRow`, `peek`.
 - **The button**: `bassSchoolUrl(s)` returns `bass.html?board=<BOARD>&song=<id>` when the song has a `.bass.json` file
-  (`BASS_LESSON`), bass players only. `openBassSchool` adds `?back=`; `?stems=` is sent only to the old site.
+  (`BASS_LESSON`), for players with bass or, since v0.342, vocals (singers without bass get `&who=voc`). `openBassSchool` adds `?back=`; `?stems=` is sent only to the old site.
   **A new song needs no app change and no version bump.**
 - **What `bass.html` does on load** (`loader.js`): Firebase compat app/auth/firestore/storage with the same config →
   the user is already signed in (same origin) → reads `boards/<board>` → finds the song → fetches the lesson file →
@@ -32,6 +32,24 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   **original recording** = a non-stem audio file of the song whose name equals `audio.file` exactly (case-insensitive),
   e.g. `Yaldei Hayareach original.mp3`, also uploaded with + Add in the Bass section. Stems win over the recording when
   both exist (same as before). Not signed in / no lesson → a plain message.
+- **Sizes (⚙ menu, remembered per device and screen shape)**: *Song map* (`bs_split`, 10–65 % of the Parts tab) and *Notes size*
+  (`bs_nsize`, −50…+50 %). Until it is set, the notes take the size that puts 4 bars in a line if that stays readable; a line
+  holds 4, 2 or 1 bars and the note spacing stretches to fill it (`noteFit`). When the names do not all fit in the map it turns *mini*
+  (`layPlan`, `fitNames`): sections become V1, C1…, boxes show the short name or initials.
+- **Bass / Vocalist** (menu in the header, `bs_who`, remembered per device for all songs; the 🎓 button itself still shows for bass
+  players only). *Bass*: a bar in the part's colour left of the clef replaces the pattern-name line, bar numbers sit on the staff right of
+  the bar line, and the first word of the line's first bar stands under the clef. *Vocalist* (`renderVoc`, `vocFit`): chords, bar lines
+  and the lyrics, no staff, only the Parts and Chords tabs; Hebrew runs right to left, marker included. It has its own Notes size
+  (`bs_nsize` key `<shape>_voc`). Words follow the slide rules: the leaning syllable on its beat, cut with dashes only at a bar line; a word
+  cut by the end of a line has its beginning repeated in grey in front of the next line.
+- **Lyrics are data in the lesson**, never in `bass.html` (the repo is public): `lyrics:{dir:"rtl"|"ltr",words:[[k,[bar,16th,letters],…],…]}`, `k` = index
+  of the syllable the word leans on. Made by `python _local/slide-tools/syl_slide.py "<Song>" words rtl|ltr` (→ `slide/lyric_words.json`), which `build.js` picks
+  up through `FOLDER`; then copy `songs/<slug>.bass.json` to the song's `bass-school/` folder and replace the lesson file in Soundcheck.
+  A lesson without `lyrics` still works: Vocalist then shows only the chords.
+  Vocalist map = whole song parts only, one colour per kind (`secColor`); lines restart at song parts, not patterns (`groups()`).
+  Bars per line = the largest even number that fits (`EVEN`, both views); unused bars are grey (`--empty`, 20 %). *Lyrics size* (-30…+30 %, `bs_lsize`)
+  replaces *Notes size* there. While playing, the next part stops being faded 2 bars before it starts (`fadeLines`); the lyric line being sung is bold,
+  and from that line's last bar the next one is (`partsHead`).
 - **Ticks** ("I can play this level") save to Storage at `bassticks/<uid>/<board>_<songId>.json` (the existing storage
   rules allow any signed-in user; no rule change), and to `localStorage` under `bs_<board>_<songId>_`. Ticks made on
   the old Cloudflare site do not carry over.
@@ -44,7 +62,7 @@ fallback until their lesson files are uploaded. Everything new follows this sect
 - **Checked 2026-12-12 (locally)**: for all four songs the new page gives exactly the same notes at every level and the
   same "why" text for every note as the old pages; plan, staff (sharp and flat key signatures), chords and song tabs
   render; the recording plays. **Not yet checked on the real site**: sign-in, reading the board, stems, ticks saving.
-- Ready-to-upload files: `C:\Users\Administrator\Downloads\SoundcheckStems\BassSchool\<song>\`.
+- Ready-to-upload files: `D:\Claude\Soundcheck\_local\songs\<Song>\bass-school\`.
 
 ## 1. What it is and why
 
@@ -65,7 +83,7 @@ fallback until their lesson files are uploaded. Everything new follows this sect
 | | |
 |---|---|
 | Live site | https://bass.moments-cloud.workers.dev (one page per song: `/ybr/`, `/chalalit/`, `/final-countdown/`) |
-| Source | `C:\Users\Administrator\Bass Practice\site` (has its own `README.md`) |
+| Source | `D:\Claude\Soundcheck\_local\bass-school-site` (has its own `README.md`) |
 | Hosting | A Cloudflare Worker called `bass`, on the same account and Access team as the veo moments site |
 | Pages | `site/public/<song>/index.html`: one self-contained HTML file per song, no build step |
 | Protection | Cloudflare Access sign-in (emailed code), then the Worker checks the Access JWT plus the `ALLOWED_EMAILS` secret |
