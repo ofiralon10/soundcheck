@@ -141,7 +141,7 @@ input.hlsw:checked{background:#E8B800}input.hlsw:checked::after{left:16px}
 /* the parts tab by screen shape (arrangePlan): beside = wide 16:9, the map in the left third; top = 4:3 on its side, the map in the
    top 28%; tall = upright, the map in the top third. The control line is always right above the notes. Small phones held
    upright keep the plain scrolling page. tight = low rows: the section's name beside its patterns instead of above them */
-#parts.beside{flex-direction:row}#parts.beside>#plan{flex:0 0 calc(33.333% - 6px)}#parts.top>#plan{flex:0 0 28%}#parts.tall>#plan{flex:0 0 33.333%}
+#parts.beside{flex-direction:row}#parts.beside>#plan{flex:0 0 calc(var(--split)*1% - 6px)}#parts.top>#plan,#parts.tall>#plan{flex:0 0 calc(var(--split)*1%)}/* --split: the map's share of the tab, set in the menu */
 #parts.fit>#plan{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;padding:1px}#parts.fit>.pdet{min-height:0}
 #parts.fit>#plan .lap{flex:1 1 0;min-height:25px;max-height:78px;flex-direction:row;gap:6px}
 #parts.fit>#plan .sec.box{flex:var(--u) 1 auto;padding:2px 6px 4px;gap:2px}#parts.fit>#plan .sl{flex:none;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-size:.8rem}
@@ -237,6 +237,7 @@ body.bsload>header,body.bsload>main{display:none}#bsMsg{margin:auto;max-width:34
     <label class="ctl" for="chd"><input id="chd" type="checkbox"> Backing chords</label>
     <label class="ctl" for="clk"><input id="clk" type="checkbox"> Click</label>
     <label class="ctl" for="oct"><input id="oct" type="checkbox"> Small speakers (+1 octave)</label>
+    <div class="ctl" id="splitCtl" hidden><label for="split" style="white-space:nowrap">Song map</label> <input id="split" type="range" min="15" max="65" step="1" aria-label="Song map size, the notes get the rest"><span id="splitVal" class="mono"></span><button class="btn sm" id="splitReset" title="Back to the usual size">Reset</button></div>
     <label class="ctl" for="frm"><input id="frm" type="checkbox"> Tablet frame (4:3)</label>
   </div>
 </header>
@@ -696,8 +697,14 @@ buildPlan("plan",t=>selPart({kind:"pat",t}));
 /* the map and the notes share the screen by its shape (see the css): one section per row beside the notes, or the song's own rows
    above them, packed into fewer rows when they would get too low to tap */
 let ARR="";
+/* the map's share of the tab in %, remembered on this device for all songs, separately for each screen shape */
+const SPLIT0={beside:33,top:28,tall:33},SPLIT=(()=>{try{return JSON.parse(localStorage.getItem("bs_split"))||{};}catch{return{};}})();let SHAPE="";
+const splitOf=m=>{const v=+SPLIT[m];return v>=15&&v<=65?v:SPLIT0[m];};
+function setSplit(v){arrangePlan();if(!SHAPE)return;if(v==null)delete SPLIT[SHAPE];else SPLIT[SHAPE]=v;try{localStorage.setItem("bs_split",JSON.stringify(SPLIT));}catch{}arrangePlan();}
+$("#split").addEventListener("input",e=>setSplit(+e.target.value));$("#splitReset").addEventListener("click",()=>setSplit(null));
 function arrangePlan(){const W=document.body.clientWidth,H=document.body.clientHeight,P=$("#parts"),box=$("#plan"),mode=W<700?"":W/H>=1.6?"beside":W>=H?"top":"tall";
-  const secs=ROWS.flat(),space=(H-$("header").offsetHeight-40)*(mode==="beside"?1:mode==="top"?.28:1/3);let rows=ROWS;
+  const secs=ROWS.flat(),space=(H-$("header").offsetHeight-40)*(mode==="beside"?1:splitOf(mode)/100);let rows=ROWS;
+  SHAPE=mode;$("#splitCtl").hidden=!mode;if(mode){const v=splitOf(mode);P.style.setProperty("--split",v);$("#split").value=v;$("#splitVal").textContent=v+"%";$("#splitReset").disabled=SPLIT[mode]==null;}
   if(mode==="beside")rows=secs.map(s=>[s]);
   else if(mode){const max=Math.max(1,Math.floor((space+4)/34));if(ROWS.length>max){
     const size=secs.map(s=>TL.filter(t=>t.sec===s).reduce((a,t)=>a+t.nm.length+8,s.length+2)),memo={};/* the split whose fullest row is the least full */
