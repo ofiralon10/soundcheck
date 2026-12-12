@@ -138,6 +138,22 @@ input.hlsw::after{content:"";position:absolute;left:2px;top:2px;width:16px;heigh
 input.hlsw:checked{background:#E8B800}input.hlsw:checked::after{left:16px}
 .sw-ctl{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .pstaff{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:2px 4px 8px;overscroll-behavior:contain}
+/* the parts tab by screen shape (arrangePlan): beside = wide 16:9, the map in the left third; top = 4:3 on its side, the map in the
+   top 28%; tall = upright, the map in the top third. The control line is always right above the notes. Small phones held
+   upright keep the plain scrolling page. tight = low rows: the section's name beside its patterns instead of above them */
+#parts.beside{flex-direction:row}#parts.beside>#plan{flex:0 0 calc(33.333% - 6px)}#parts.top>#plan{flex:0 0 28%}#parts.tall>#plan{flex:0 0 33.333%}
+#parts.fit>#plan{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;padding:1px}#parts.fit>.pdet{min-height:0}
+#parts.fit>#plan .lap{flex:1 1 0;min-height:25px;max-height:78px;flex-direction:row;gap:6px}
+#parts.fit>#plan .sec.box{flex:var(--u) 1 auto;padding:2px 6px 4px;gap:2px}#parts.fit>#plan .sl{flex:none;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-size:.8rem}
+#parts.fit>#plan .blocks{flex:1 1 auto;min-height:0;flex-direction:row;gap:4px}#parts.fit>#plan .blk.pat{flex:var(--u) 1 auto;min-width:0;min-height:0;padding:1px 7px;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px}
+#parts.fit>#plan .blk.pat .nm{display:block;flex:0 1 auto;font-size:.85rem;line-height:1.2}#parts.fit>#plan .pat .rg{flex:0 99 auto;font-size:.72rem;line-height:1.15}#parts.fit>#plan .rw{display:none}
+#pdLbl,#pdLvl{flex:none;max-width:11.5em}
+#parts.fit.tight>#plan .sec.box{flex-direction:row;gap:6px;padding:2px 3px 2px 7px;border-radius:8px}
+#parts.beside.tight>#plan .sl{width:5.4em}#parts.beside.tight>#plan .blk.pat .rg{display:none}#parts.beside.tight>#plan .blk.pat{padding-inline:5px}
+/* a low screen (a phone held sideways): the control line stays one line and scrolls sideways */
+@media (max-height:520px) and (min-width:700px){#parts.fit .prow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px}#parts.fit .prow>*{flex:none}#parts.fit .prow>.grow{display:none}}
+/* chord names over the notes */
+:root{--chord:#C8102E}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--chord:#FF6B6B}}:root[data-theme="dark"]{--chord:#FF6B6B}
 .pline svg{display:block}.pline{cursor:pointer}
 /* what comes after (and before) the selected part: shown, but faded */
 .pline,.pcap{transition:opacity .3s}.pline.far,.pcap.far{opacity:.5}
@@ -228,7 +244,7 @@ body.bsload>header,body.bsload>main{display:none}#bsMsg{margin:auto;max-width:34
 <main>
 <section class="panel" id="parts" role="tabpanel" aria-label="The parts">
   <div class="laps" id="plan"></div>
-  <div class="pdet" id="pdet"><div class="prow"><h3 id="pdTitle"></h3><span class="muted" id="pdBars"></span><span class="grow"></span><label class="ctl sw-ctl" for="pdHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="pdHl" type="checkbox" class="hlsw"> Highlights</label><select id="pdLvl" aria-label="Level"></select><div class="seg" role="group" aria-label="Play"><button id="ppPat">▶ Pattern</button><button id="ppPart">▶ Part</button><button id="ppSong">▶ Song</button></div><span class="sync" id="pdSync" hidden title="If the marker reaches the beat before or after you hear it, nudge it here"><span class="small muted">Sync</span><button id="syMinus" aria-label="Marker 50 ms earlier">−</button><span id="syVal" class="mono">0 ms</span><button id="syPlus" aria-label="Marker 50 ms later">+</button></span><span class="bassmix" id="pdBass" hidden title="How loud the bass stem is in the mix"><span class="small muted">Bass</span><span class="seg" role="group" aria-label="Bass level"><button data-b="0" aria-label="Bass off">0</button><button data-b="50" aria-label="Bass at half">50</button><button data-b="100" aria-label="Bass as recorded">100</button><button data-b="150" aria-label="Bass louder">150%</button></span></span><button class="btn" id="pdLearn">Learn →</button></div><div class="pstaff" id="pdStaff" tabindex="0" aria-label="The notes of the selected part"></div></div>
+  <div class="pdet" id="pdet"><div class="prow"><h3 id="pdTitle"></h3><span class="muted" id="pdBars"></span><span class="grow"></span><label class="ctl sw-ctl" for="pdHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="pdHl" type="checkbox" class="hlsw"> Highlights</label><select id="pdLbl" aria-label="Marks under the notes" title="What is written under each note"><option value="none">No marks</option><option value="note">Note names</option><option value="chord">From the root</option><option value="deg">Key degrees</option></select><select id="pdLvl" aria-label="Level"></select><div class="seg" role="group" aria-label="Play"><button id="ppPat">▶ Pattern</button><button id="ppPart">▶ Part</button><button id="ppSong">▶ Song</button></div><span class="sync" id="pdSync" hidden title="If the marker reaches the beat before or after you hear it, nudge it here"><span class="small muted">Sync</span><button id="syMinus" aria-label="Marker 50 ms earlier">−</button><span id="syVal" class="mono">0 ms</span><button id="syPlus" aria-label="Marker 50 ms later">+</button></span><span class="bassmix" id="pdBass" hidden title="How loud the bass stem is in the mix"><span class="small muted">Bass</span><span class="seg" role="group" aria-label="Bass level"><button data-b="0" aria-label="Bass off">0</button><button data-b="50" aria-label="Bass at half">50</button><button data-b="100" aria-label="Bass as recorded">100</button><button data-b="150" aria-label="Bass louder">150%</button></span></span><button class="btn" id="pdLearn">Learn →</button></div><div class="pstaff" id="pdStaff" tabindex="0" aria-label="The notes of the selected part"></div></div>
 </section>
 
 <section class="panel" id="chords" role="tabpanel" aria-label="The chords" hidden>
@@ -256,7 +272,7 @@ body.bsload>header,body.bsload>main{display:none}#bsMsg{margin:auto;max-width:34
       <button class="btn" id="bLoop" aria-pressed="false">Loop</button>
       <div class="seg" role="group" aria-label="Show notes as" id="viewSeg"><button data-v="bars">Bars</button><button data-v="staff">Staff</button></div>
       <label class="ctl sw-ctl" for="lnHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="lnHl" type="checkbox" class="hlsw"> Highlights</label>
-      <label class="ctl" for="lblSel"><span class="lblt">Labels</span> <select id="lblSel"><option value="note">Notes</option><option value="chord">Chord tones</option><option value="deg">Key degrees</option></select></label>
+      <label class="ctl" for="lblSel"><span class="lblt">Labels</span> <select id="lblSel"><option value="none">None</option><option value="note">Notes</option><option value="chord">Chord tones</option><option value="deg">Key degrees</option></select></label>
       <input id="showTab" type="checkbox" hidden>
     </div>
     <div class="rollbox" id="roll" aria-label="Notes for this level"></div>
@@ -522,7 +538,7 @@ const Snd=(()=>{let ctx,master,bus,chordBus,clickBus,timer=null,st=null,guide=1;
   return{play,stop,frame,note,setGuide(v){if(ctx){guide=v;bus.gain.setTargetAtTime(v,ctx.currentTime,.03);}},setChords(){if(ctx)chordBus.gain.setTargetAtTime(S.chords?1:0,ctx.currentTime,.03);},setLoop(v){if(st)st.loop=v;}};})();
 
 /* ============ roll ============ */
-const PX=11,ROW=11,TOP=42,TABH=56,NS="http://www.w3.org/2000/svg";
+const PX=11,ROW=11,TOP=47,TABH=56,NS="http://www.w3.org/2000/svg";
 function renderRoll(box,sp,mod,same,onNote){box.textContent="";fingering(sp.notes);
   const ps=sp.notes.filter(n=>n.m!=null).map(n=>n.m),lo=Math.min(...ps)-1,hi=Math.max(...ps)+1,rows=hi-lo+1,W=sp.total*PX+4,rh=TOP+rows*ROW+4,H=rh+(S.tab?TABH:0);
   const svg=document.createElementNS(NS,"svg");for(const[k,v]of Object.entries({width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Bars ${sp.a} to ${sp.b}: `+sp.notes.filter(n=>n.name&&!n.silent).map(n=>pretty(n.name)).join(" ")}))svg.setAttribute(k,v);
@@ -531,7 +547,7 @@ function renderRoll(box,sp,mod,same,onNote){box.textContent="";fingering(sp.note
   for(let m=lo;m<=hi;m++)if(m%12===KEYS[0].tonic)mk("rect",{x:0,y:TOP+(hi-m)*ROW,width:W,height:ROW},"fill:var(--grid)");
   for(let u=0;u<=sp.total;u+=4){const bar=sp.starts.includes(u)||u===sp.total;mk("line",{x1:u*PX+1,x2:u*PX+1,y1:bar?4:TOP,y2:rh},`stroke:var(${bar?"--grid-bar":"--grid"});stroke-width:${bar?1.5:1}`);}
   sp.starts.forEach((u,i)=>mk("text",{x:u*PX+5,y:14},mono+"font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
-  for(const c of sp.chords)mk("text",{x:c.s*PX+5,y:31},"font-family:var(--f-body);font-size:14px;font-weight:700;fill:var(--ink)",pretty(c.name));
+  chordNames(mk,sp,u=>u*PX+5,W);
   sp.notes.forEach((n,i)=>{const x=n.s*PX+2,w=Math.max(4,n.d*PX-2),dim=same&&same.has(keyOf(n))?.28:1;
     if(n.ghost){const y=TOP+(rows-2)*ROW;mk("rect",{x,y,width:w,height:ROW-1,rx:2,class:"nt","data-i":i},`fill:none;stroke:var(--muted);stroke-dasharray:2 2;opacity:${dim}`);mk("text",{x:x+w/2,y:y+8,"text-anchor":"middle"},mono+`font-size:9px;fill:var(--muted);opacity:${dim};pointer-events:none`,"x");return;}
     const y=TOP+(hi-n.m)*ROW,out=!inKey(n);
@@ -547,9 +563,14 @@ function renderRoll(box,sp,mod,same,onNote){box.textContent="";fingering(sp.note
   const ph=mk("line",{x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
   if(onNote)svg.addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)onNote(+i);});
   box.append(svg);return{ph,box,xOf:u=>u*PX+2};}
+/* big red chord names; one that would run into the next gets smaller */
+const CHM=document.createElement("canvas").getContext("2d");
+function chordNames(mk,sp,xAt,W){CHM.font='700 21px "Source Sans 3",system-ui,sans-serif';
+  sp.chords.forEach((c,i)=>{const x=xAt(c.s),t=pretty(c.name),nx=sp.chords[i+1],room=(nx?xAt(nx.s)-5:W)-x,fs=Math.max(11,Math.min(21,21*room/CHM.measureText(t).width));
+    mk("text",{x,y:35},`font-family:var(--f-body);font-size:${fs.toFixed(1)}px;font-weight:700;fill:var(--chord)`,t);});}
 function drawTab(mk,sp,xN,ty,W,same){const mono="font-family:var(--f-mono);";for(let s=0;s<4;s++)mk("line",{x1:0,x2:W,y1:ty+s*12,y2:ty+s*12},"stroke:var(--grid-bar);stroke-width:.6");
   for(const n of sp.notes){if(n.m==null||n.silent)continue;const yy=ty+(3-n.fing.s)*12,x=xN(n),t=String(n.fing.f);mk("rect",{x:x-1,y:yy-6,width:t.length*6.2+2,height:12},"fill:var(--surface)");mk("text",{x,y:yy+3.5},mono+`font-size:10px;font-weight:600;fill:var(--ink);opacity:${same&&same.has(keyOf(n))?.4:1}`,t);}}
-const labelOf=n=>S.labels==="deg"?degOf(n):S.labels==="chord"?n.tone:pretty(n.name);
+const labelOf=n=>S.labels==="none"?"":S.labels==="deg"?degOf(n):S.labels==="chord"?n.tone:pretty(n.name);
 
 /* ============ staff: the same notes in standard notation (bass clef, written pitch, in the song's key) ============ */
 const SPX=20,LM=KEYS.some(k=>k.sharps+k.flats>1)?86:64,PAD=20,ACCP=14,Z=1.3,LET="CDEFGAB";
@@ -632,12 +653,12 @@ function renderStaff(box,sp,mod,same,onNote){box.textContent="";fingering(sp.not
       if(t&&a.n.slur){const y1=a.up?a.cy+5:a.cy+27,x2=t.up?t.cx:t.sx,y2=t.up?t.cy+5:t.cy+27,yc=Math.max(y1,y2)+11;ms("path",{d:`M${a.cx},${y1} Q${(a.cx+x2)/2},${yc} ${x2},${y2}`},`fill:none;stroke:${ink};stroke-width:1.3`);ext(yc);}}});
   /* click targets */
   if(onNote)for(const o of items)if(!o.rest){const r=ms("rect",{x:o.cx-9,y:o.cy-30,width:18,height:60,class:"nt","data-i":o.i},"fill:transparent");if(hlOn(o.n))mkIn(r,"title",{},null,"Watch: "+o.n.attn);}
-  const base=TOP+6-yMin*Z,ly=base+yMax*Z+14,rh=ly+6,H=rh+(S.tab?TABH:0);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
+  const base=TOP+6-yMin*Z,ly=base+yMax*Z+16,rh=S.labels==="none"?base+yMax*Z+4:ly+6,H=rh+(S.tab?TABH:0);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
   for(const[k,v]of Object.entries({width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Bars ${sp.a} to ${sp.b}: `+sp.notes.filter(n=>n.name&&!n.silent).map(n=>pretty(n.name)).join(" ")}))svg.setAttribute(k,v);
   sp.starts.forEach((u,i)=>mk("text",{x:barX(i)+4,y:14},mono+"font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
-  for(const c of sp.chords)mk("text",{x:xOf(c.s)+4,y:31},"font-family:var(--f-body);font-size:14px;font-weight:700;fill:var(--ink)",pretty(c.name));
+  chordNames(mk,sp,u=>xOf(u)+4,W);
   svg.append(gr);
-  for(const o of items)if(o.n&&o.first&&!o.n.ghost&&!o.n.silent)mk("text",{x:o.cx*Z,y:ly,"text-anchor":"middle"},mono+`font-size:10px;font-weight:600;fill:var(--muted);opacity:${op(o)}`,labelOf(o.n));
+  if(S.labels!=="none")for(const o of items)if(o.n&&o.first&&!o.n.ghost&&!o.n.silent)mk("text",{x:o.cx*Z,y:ly,"text-anchor":"middle"},mono+`font-size:13px;font-weight:600;fill:var(--muted);opacity:${op(o)}`,labelOf(o.n));
   if(S.tab)drawTab(mk,sp,n=>xOf(n.s)+4,rh+10,W,same);
   const ph=mk("line",{x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
   if(onNote)svg.addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)onNote(+i);});
@@ -672,6 +693,21 @@ function planHead(id,u){for(const t of TL){const{br}=t.els[id];let ph=br.querySe
 function selPlan(id,t){for(const q of TL)q.els[id].btn.classList.toggle("sel",q===t);}
 const goLearn=(mod,t)=>{L.mod=mod;L.lvl=0;L.app=t?t.id:MODS[mod].tpl;L.cmp="";renderLearn();showTab("learn");};
 buildPlan("plan",t=>selPart({kind:"pat",t}));
+/* the map and the notes share the screen by its shape (see the css): one section per row beside the notes, or the song's own rows
+   above them, packed into fewer rows when they would get too low to tap */
+let ARR="";
+function arrangePlan(){const W=document.body.clientWidth,H=document.body.clientHeight,P=$("#parts"),box=$("#plan"),mode=W<700?"":W/H>=1.6?"beside":W>=H?"top":"tall";
+  const secs=ROWS.flat(),space=(H-$("header").offsetHeight-40)*(mode==="beside"?1:mode==="top"?.28:1/3);let rows=ROWS;
+  if(mode==="beside")rows=secs.map(s=>[s]);
+  else if(mode){const max=Math.max(1,Math.floor((space+4)/34));if(ROWS.length>max){
+    const size=secs.map(s=>TL.filter(t=>t.sec===s).reduce((a,t)=>a+t.nm.length+8,s.length+2)),memo={};/* the split whose fullest row is the least full */
+    const best=(i,k)=>memo[i+","+k]??=(()=>{if(k===1)return{m:size.slice(i).reduce((a,b)=>a+b,0),cut:[secs.length]};let w=0,b=null;for(let j=i+1;j<=secs.length-k+1;j++){w+=size[j-1];const q=best(j,k-1),m=Math.max(w,q.m);if(!b||m<b.m)b={m,cut:[j,...q.cut]};}return b;})();
+    let i=0;rows=best(0,max).cut.map(j=>secs.slice(i,i=j));}}
+  const tight=!!mode&&(space-(rows.length-1)*4)/rows.length<52,key=mode+tight+rows.map(r=>r.length);if(key===ARR)return;ARR=key;
+  P.classList.toggle("fit",!!mode);P.classList.toggle("tight",tight);for(const c of["beside","top","tall"])P.classList.toggle(c,c===mode);
+  if(mode)box.replaceChildren(...rows.map(r=>el("div",{class:"lap"},r.map(s=>SECBOX[s]))));else if(box._rows)box.replaceChildren(...box._rows.map(([d,k])=>{d.replaceChildren(...k);return d;}));}
+$("#plan")._rows=[...$("#plan").children].map(d=>[d,[...d.children]]);
+arrangePlan();new ResizeObserver(arrangePlan).observe(document.body);addEventListener("resize",arrangePlan);
 /* below the map: the selected part (a section) or pattern, its notes at the chosen level in lines of a few bars, scrolling up and down */
 let PSEL=null,PLINES=[],PCUR=null,PW=0,PLVL=lsGet("plvl",99),PUSER=0;
 /* scrolling the notes by hand pauses the automatic page turns for a few seconds */
@@ -694,7 +730,7 @@ $("#pdLearn").addEventListener("click",()=>{if(PSEL&&PSEL.kind==="pat")goLearn(P
 /* lines of 4 bars on a tablet (2 on a narrow screen), starting again at each pattern; every line the same scale.
    The selected part comes first, then the rest of the song, faded */
 function drawLines(){const box=$("#pdStaff"),cw=box.clientWidth-10;if(!PSEL||cw<=0)return;PW=box.clientWidth;box.textContent="";PLINES=[];PCUR=null;
-  const n=cw>=860?4:cw>=420?2:1,L=PLVL;let sec=PSEL.ts[0].sec;
+  const n=cw>=750?4:cw>=420?2:1,L=PLVL;let sec=PSEL.ts[0].sec;
   for(const t of TL){if(t.a<PSEL.a)continue;let cap=el("div",{class:"pcap"},el("i",{class:"sw",style:`--c:${colorOf(t.mod)}`}),t.sec===sec?t.nm:fullName(t),el("span",{class:"muted"},t.a===t.b?`bar ${t.a}`:`bars ${t.a}–${t.b}`));sec=t.sec;box.append(cap);
     for(let a=t.a;a<=t.b;a+=n){const b=Math.min(t.b,a+n-1),line=el("div",{class:"pline"}),sp=markAttn(span(a,b,Array.from({length:b-a+1},(_,k)=>lvBar(t,L,a+k))),L);box.append(line);
       const pl={a,b,line,cap,sp,r:renderStaff(line,sp,t.mod,null,null)};cap=null;PLINES.push(pl);line.addEventListener("click",e=>Player.seekAt(pl,e));}}
@@ -819,11 +855,13 @@ function showChords(){$("#chordPick").replaceChildren(...Object.entries(MODS).ma
   document.querySelectorAll("#chordRows .crow").forEach(r=>r.hidden=r.dataset.id!==L.mod);seeSel($("#chordPick"));seeSel($("#picker"));}
 /* tabs: one step on screen at a time */
 const TABS=["parts","chords","learn","song"];
-function showTab(t){if(!TABS.includes(t))t="parts";Snd.stop();Player.stop();if(t==="parts")setTimeout(drawLines);for(const id of TABS)$("#"+id).hidden=id!==t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));lsSet("tab",t);seeSel($("#chordPick"));seeSel($("#picker"));}
+/* a setting changed on another tab: redraw Learn now, or when it is next opened */
+let LOLD=false;const learnAgain=()=>{if($("#learn").hidden)LOLD=true;else renderLearn();};
+function showTab(t){if(!TABS.includes(t))t="parts";Snd.stop();Player.stop();if(t==="parts")setTimeout(drawLines);for(const id of TABS)$("#"+id).hidden=id!==t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));lsSet("tab",t);seeSel($("#chordPick"));seeSel($("#picker"));if(t==="learn"&&LOLD){LOLD=false;renderLearn();}}
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.t)));
 {const g=$("#gearBtn"),p=$("#soundPop"),set=o=>{p.hidden=!o;g.setAttribute("aria-expanded",String(o));};g.addEventListener("click",e=>{e.stopPropagation();set(p.hidden);});
   document.addEventListener("click",e=>{if(!p.hidden&&!p.contains(e.target))set(false);});document.addEventListener("keydown",e=>{if(e.key==="Escape")set(false);});}
-{const f=$("#frm"),ap=o=>{document.documentElement.classList.toggle("frame",o);f.checked=o;};ap(lsGet("frame",innerHeight>520));f.addEventListener("change",()=>{ap(f.checked);lsSet("frame",f.checked);});}
+{const f=$("#frm"),ap=o=>{document.documentElement.classList.toggle("frame",o);f.checked=o;};ap(lsGet("frame43",false));f.addEventListener("change",()=>{ap(f.checked);lsSet("frame43",f.checked);});}
 
 /* ============ 3: learn ============ */
 const L={mod:D.start.mod,lvl:0,app:D.start.app,cmp:"",loop:false,roll:null,sp:null,cue:0};
@@ -857,9 +895,10 @@ function playB(){const b=$("#bPlay");Snd.play(L.sp,{loop:L.loop,from:L.cue,onPos
 toggle($("#cmpPlay"),"▶ Play this one",done=>Snd.play(L.csp,{loop:L.loop,onPos:u=>movePh(L.croll,u),onStop:()=>{movePh(L.croll,null);done();}}));
 $("#bLoop").addEventListener("click",()=>{L.loop=!L.loop;Snd.setLoop(L.loop);$("#bLoop").setAttribute("aria-pressed",String(L.loop));});
 $("#cmp").addEventListener("change",e=>{L.cmp=e.target.value;renderLearn();});
-$("#lblSel").addEventListener("change",e=>{S.labels=e.target.value;saveS();renderLearn();});
+$("#pdLbl").value=S.labels;
+for(const id of["#pdLbl","#lblSel"])$(id).addEventListener("change",e=>{S.labels=e.target.value;saveS();$("#pdLbl").value=$("#lblSel").value=S.labels;if(!$("#parts").hidden)drawLines();learnAgain();});
 for(const id of["#pdHl","#lnHl"]){$(id).checked=S.hl;$(id).addEventListener("change",e=>{S.hl=e.target.checked;saveS();$("#pdHl").checked=$("#lnHl").checked=S.hl;
-  if(!$("#parts").hidden)drawLines();if(!$("#learn").hidden)renderLearn();});}
+  if(!$("#parts").hidden)drawLines();learnAgain();});}
 document.querySelectorAll("#viewSeg button").forEach(b=>b.addEventListener("click",()=>{S.view=b.dataset.v;saveS();F.blk=null;renderLearn();}));
 $("#tick").addEventListener("change",e=>{const k=L.mod+":"+L.lvl;if(e.target.checked)TICKS[k]=Date.now();else delete TICKS[k];persist();renderLearn();});
 
