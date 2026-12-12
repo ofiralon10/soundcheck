@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.340**.
+  to confirm a deploy landed. Current version: **0.341**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -450,7 +450,7 @@ The bass player's per-song learning page, opened from a 🎓 button (bass player
 `Bass School/BASS_SCHOOL_FOR_SOUNDCHECK.md` (section 0 first) before touching anything Bass School-related.**
 - **`bass.html`** in the repo root is ONE engine page for every song, served beside `index.html` (same sign-in).
   **It is generated — never hand-edit it**; its source and build script are on the owner's PC
-  (`C:\Users\Administrator\Bass Practice\site\tools\soundcheck\build.js`). Deploy = commit `bass.html` like the apps.
+  (`D:\Claude\Soundcheck\_local\bass-school-site\tools\soundcheck\build.js`). Deploy = commit `bass.html` like the apps.
 - A song's lesson is **data**: a file named `*.bass.json` among the song's files (uploaded with + Add in the Bass
   section). `bassSchoolUrl` (`BASS_LESSON`) then returns `bass.html?board=&song=`; the page reads the board itself
   (lesson, stems + `sc_stem_` volumes, and the original recording = the audio file named by the lesson's `audio.file`).
@@ -744,6 +744,11 @@ or use `notifyTokens`. If reviving notifications, use Telegram, not FCM.
   allows it.
 - Deploying needs the `ANTHROPIC_KEY` + `TELEGRAM_BOT_TOKEN` secrets to already exist
   (`firebase functions:secrets:set NAME` — the name is the arg, the value is typed at the prompt).
+
+## _local/ (not in Git)
+`_local/` is git-ignored and holds everything that must not be published (copyrighted audio, working files): `songs/<Song Name>/`
+(`original/`, `stems/`, `bass-school/`, `slide/`, `sheets/`), `bass-school-site/` (source of `bass.html` + the old Cloudflare site),
+`slide-examples/`. See `_local/README.md`. Keep project data here on D:, never under `C:\Users\Administrator`. Never commit it.
 
 ## tools/
 - `tools/pptx2pdf.py` (+ `.bat`, `README.md`) — batch-converts every `.pptx`/`.ppt` under a folder
