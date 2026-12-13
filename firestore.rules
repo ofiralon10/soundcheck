@@ -97,6 +97,28 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Rehearsal live: one doc per band saying which song is being played, where it
+    // is and who leads (bass.html). Every member can follow; owners and editors can
+    // lead. clock/{device} only holds the server's time, so devices can agree on it.
+    match /rehearsalLive/{bandId} {
+      function band()    { return get(/databases/$(database)/documents/boards/$(bandId)).data; }
+      function inBand()  { return isAdmin() || (signedIn() && email() in band().memberEmails); }
+      function canLead() { return isAdmin() || (inBand() && band().access[email()] in ['owner', 'editor']); }
+      allow read: if inBand();
+      allow create, update: if canLead()
+                    && request.resource.data.keys().hasOnly(['on', 'lead', 'name', 'song', 'title', 'st', 'u', 'at', 'from', 'bpm', 'loop', 'seen'])
+                    && request.resource.data.on is bool
+                    && request.resource.data.lead is string
+                    && request.resource.data.song is string
+                    && request.resource.data.bpm is number;
+      match /clock/{device} {
+        allow read: if inBand();
+        allow create, update: if inBand()
+                    && request.resource.data.keys().hasOnly(['t'])
+                    && request.resource.data.t == request.time;
+      }
+    }
+
     // Telegram polls — written/read only by the Cloud Functions (Admin SDK).
     match /telegramPolls/{pollId} {
       allow read, write: if false;

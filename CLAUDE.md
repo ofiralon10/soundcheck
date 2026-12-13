@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.347**.
+  to confirm a deploy landed. Current version: **0.348**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -458,6 +458,17 @@ The bass player's per-song learning page, opened from a 🎓 button (since v0.34
 - The old separate site (`https://bass.moments-cloud.workers.dev`, Cloudflare) remains only as a fallback for songs
   that have no lesson file yet (`BASS_SCHOOL_SONGS` title map / link file, `?stems=` handoff). Never iframe it. Keep the
   bucket's GET from `*` and stem URLs on `firebasestorage.googleapis.com` (bass.html checks that origin too).
+
+## Rehearsal live (v0.348)
+
+Silent, synchronized notes for the whole band in `bass.html` (◉ Live in its header; `live=1` in the address joins at once; `LiveBanner` in the app
+shows Join while a session is on). Source: `_local/bass-school-site/tools/soundcheck/live.js` + `live.css` (+ `bsLive` in `loader.js`), built into `bass.html`.
+- State: Firestore `rehearsalLive/{band}` = `{on, lead (device id), name, song, title, st:'ready'|'play', u (16ths from the start), at (server ms), bpm,
+  loop, from, seen}`. Written only when the leader acts; every device computes the position itself. `clock/{device}` (serverTimestamp round trip) gives each
+  device its offset from server time. Rules: members read, owners/editors lead.
+- **NOW** = first beat of the part near the marker (within 1.5 bars, else the nearest bar, or the part picked while playing); it also corrects the tempo.
+  Page-turner pedal/keyboard: forward = NOW, back = start/stop.
+- Local test with several "devices": see Bass School/BASS_SCHOOL_FOR_SOUNDCHECK.md.
 
 ## Activity feed / notifications
 

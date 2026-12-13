@@ -243,6 +243,22 @@ td.nb{white-space:nowrap;font-family:var(--f-mono);font-size:.88rem}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .sec.pad{visibility:hidden}@media (max-width:599px){.sec.pad{display:none}}
 body.bsload>header,body.bsload>main{display:none}#bsMsg{margin:auto;max-width:34rem;padding:2rem 1.2rem;text-align:center;font-size:1.05rem;line-height:1.5}#bsMsg a{color:var(--accent)}
+/* Rehearsal live: no map, no players; the notes get the screen and the live bar sits under them */
+#lvGo.on{border-color:var(--bad);color:var(--bad)}body.partsonly #lvGo{margin-left:auto}body.partsonly #lvGo:not([hidden])+.gear{margin-left:0}
+body.live{height:100dvh!important;overflow:hidden!important}body.live main{flex:1 1 0!important;min-height:0;padding-bottom:4px}body.live .panel{height:100%!important;overflow:hidden!important;padding:6px 8px}
+body.live #plan,body.live .prow .seg,body.live #pdSync,body.live #pdBass,body.live #splitCtl,body.live #parts .prow .grow{display:none!important}body.live .prow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.live .prow>*{flex:none}
+body.live .pdet{position:relative;flex:1 1 0!important;min-height:0!important}body.live .pstaff{flex:1 1 0!important;min-height:0!important;max-height:none!important;position:relative;overflow-anchor:none;scroll-behavior:auto}
+.lvbar{fill:var(--hl);opacity:.38;pointer-events:none}
+#liveBar{flex:none;background:var(--surface);border-top:1px solid var(--line);padding:5px max(8px,1.6vw) calc(5px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px}
+.lvrow{display:flex;align-items:center;gap:6px}.lvrow>*{flex:none}.lvrow .grow{flex:1}.lvdot{color:var(--bad)}#lvInfo{flex:0 1 auto;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvstat .btn{min-height:36px;padding:4px 10px;font-size:.92rem}.lvbeats{display:inline-flex;gap:4px;margin-left:4px}.lvbeats i{width:13px;height:13px;border-radius:50%;background:var(--surface-2)}.lvbeats i.on{background:var(--ink)}.lvbeats i.on:first-child{background:var(--bad)}
+body:not(.livelead) .lvlead{display:none}.lvlead .btn,.lvlead select{min-height:48px}#lvSong,#lvPart{flex:1 1 0;max-width:13em}.lvtempo{display:inline-flex;align-items:center;gap:2px}.lvtempo .btn{padding-inline:12px}#lvBpm{min-width:2.3em;text-align:center}
+#lvNow{flex:1.6 1 0;flex-direction:column;justify-content:center;gap:0;line-height:1.1;background:var(--ink);color:var(--bg);border-color:var(--ink);user-select:none;-webkit-user-select:none;overflow:hidden}#lvNow b{font:800 1.15rem var(--f-display)}#lvNow small{font-size:.76rem;white-space:nowrap}#lvNow.armed{background:var(--bad);border-color:var(--bad);color:#fff}
+#lvNow.hit{animation:lvhit .35s}@keyframes lvhit{from{box-shadow:0 0 0 6px var(--hl)}to{box-shadow:0 0 0 0 transparent}}
+#lvCount{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;padding:.02em .3em;border-radius:16px;background:var(--ink);color:var(--bg);font:800 clamp(5rem,24vmin,12rem)/1.1 var(--f-display);opacity:.86;pointer-events:none}
+#lvBack{position:absolute;right:18px;bottom:14px;box-shadow:0 4px 16px rgb(0 0 0/.3)}
+@media (max-width:759px){.lvlead{flex-wrap:wrap}#lvSong,#lvPart{flex:1 1 40%;max-width:none}.lvlead .btn{padding-inline:10px}#lvNow{flex:1 1 100%;min-height:60px!important}.lvstat .btn{padding-inline:8px;font-size:.85rem}}
+@media (max-height:520px){#liveBar{padding-block:3px;gap:3px}.lvlead .btn,.lvlead select{min-height:40px}.lvstat .btn{min-height:30px;padding-block:2px}}
 </style><style id="bsTheme"></style></head><body class="bsload"><div id="bsMsg">Loading…</div>
 <header>
   <a class="btn sm scback" id="scBack" href="#" hidden title="Back to Soundcheck" aria-label="Back to Soundcheck">‹ <span class="scl">Soundcheck</span><span class="scs">Back</span></a>
@@ -347,10 +363,27 @@ function bsCheck(D){
   for(const id of Object.keys(D.mods))if(!/^[a-z0-9-]+$/.test(id))throw new Error("bad part name in the lesson file");
   if(D.drums){const q=D.drums;if(!q.mods||!q.bars||!Array.isArray(q.rows)||!q.start)delete D.drums;else for(const id of Object.keys(q.mods))if(!/^[a-z0-9-]+$/.test(id))throw new Error("bad part name in the lesson file");}
   return D;}
+/* Rehearsal live: what live.js needs from outside. watch(cb,err), set(doc), beat(time), clock() → {off: server time − this device's, rtt} */
+const bsCid=()=>{try{let c=sessionStorage.getItem("bs_live_cid");if(!c)sessionStorage.setItem("bs_live_cid",c=Math.random().toString(36).slice(2,12));return c;}catch{return Math.random().toString(36).slice(2,12);}};
+const bsUrl=(k,v)=>{const p=new URLSearchParams(location.search);p.set(k,v);p.set("live","1");return location.pathname+"?"+p;};
+function bsLive(board,state,song,user){const fs=firebase.firestore(),ref=fs.collection("rehearsalLive").doc(board),cid=bsCid(),ck=ref.collection("clock").doc(cid);
+  let name="",show="";try{name=localStorage.getItem("sc_name")||"";show=localStorage.getItem("sc_show")||"";}catch{}
+  const has=s=>(s.files||[]).some(f=>f.url&&/\.bass\.json$/i.test(f.name||"")),all=state.songs||[],sh=(state.shows||[]).find(s=>s.id===show)||(state.shows||[])[0];
+  /* the show's songs in their order, then the rest of the band's songs that have notes */
+  const ids=[...new Set([...((sh&&sh.setlist)||[]).filter(e=>!e.excluded).map(e=>e.songId),...all.map(s=>s.id)])],songs=ids.map(i=>all.find(s=>s.id===i)).filter(s=>s&&has(s)).map(s=>({id:s.id,title:String(s.title||"")}));
+  return{cid,name:name||String(user.email||"").split("@")[0],song:song.id,title:String(song.title||""),songs,join:new URLSearchParams(location.search).get("live")==="1",url:id=>bsUrl("song",id),
+    watch:(cb,er)=>ref.onSnapshot(s=>cb(s.exists?s.data():null),er),set:d=>ref.set(d),beat:t=>ref.update({seen:t}),peek:async()=>{const s=await ref.get({source:"server"});return s.exists?s.data():null;},
+    async clock(){const a=Date.now();await ck.set({t:firebase.firestore.FieldValue.serverTimestamp()});const b=Date.now(),s=await ck.get({source:"server"});return{off:s.data().t.toMillis()-(a+b)/2,rtt:b-a};}};}
+/* the same between tabs or frames of one browser; &cid= &name= &skew=<this "device"'s clock error, ms> &lag=<ms a change takes to arrive> */
+function bsLiveLocal(Q,local,D){const band=Q.get("band");if(!band)return null;const K="livetest_"+band,skew=+Q.get("skew")||0,lag=+Q.get("lag")||0,DN=Date.now.bind(Date);if(skew)Date.now=()=>DN()+skew;
+  const read=()=>{try{return JSON.parse(localStorage.getItem(K));}catch{return null;}},subs=[],wait=ms=>new Promise(r=>setTimeout(r,ms));addEventListener("storage",e=>{if(e.key===K)setTimeout(()=>subs.forEach(f=>f(read())),lag);});
+  return{cid:Q.get("cid")||bsCid(),name:Q.get("name")||"Test",song:local,title:D.title,songs:(Q.get("songs")||local).split(",").map(s=>({id:s,title:s.split("/")[0]})),join:Q.get("live")==="1",url:id=>bsUrl("local",id),
+    watch(cb){subs.push(cb);setTimeout(()=>cb(read()),lag);},async set(d){localStorage.setItem(K,JSON.stringify(d));},async beat(t){const d=read();if(d)localStorage.setItem(K,JSON.stringify({...d,seen:t}));},async peek(){await wait(lag);return read();},
+    async clock(){const a=Date.now();await wait(lag);const s=DN();await wait(lag);const b=Date.now();return{off:s-(a+b)/2,rtt:b-a};}};}
 async function loadSong(){const Q=new URLSearchParams(location.search),local=Q.get("local");
   if(local&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
     const u=new URL(local,location.href),D=bsCheck(await(await fetch(u)).json());
-    D._key="local_"+D.slug;D._rec=D.audio&&D.audio.file?new URL("song.mp3",u).href:null;const st=(Q.get("teststems")||"").split(",").filter(Boolean);D._stems=st.length?st.map(cat=>({cat,url:new URL("stem-"+cat+".mp3",u).href,vol:80,mut:false})):null;return D;}/* &teststems=bass,drums: files stem-bass.mp3… beside the json */
+    D._key="local_"+D.slug;D._rec=D.audio&&D.audio.file?new URL("song.mp3",u).href:null;const st=(Q.get("teststems")||"").split(",").filter(Boolean);D._stems=st.length?st.map(cat=>({cat,url:new URL("stem-"+cat+".mp3",u).href,vol:80,mut:false})):null;D._live=bsLiveLocal(Q,local,D);return D;}/* &teststems=bass,drums: files stem-bass.mp3… beside the json. &band=<name>&songs=a/l.json,b/l.json: Rehearsal live between tabs of this browser (bsLiveLocal) */
   const board=Q.get("board"),songId=Q.get("song");
   if(!board||!songId){bsMsg("Open Bass School from a song in Soundcheck (the 🎓 button).");return null;}
   firebase.initializeApp(FB_CONFIG);const auth=firebase.auth();
@@ -376,6 +409,7 @@ async function loadSong(){const Q=new URLSearchParams(location.search),local=Q.g
   const want=D.audio&&D.audio.file?String(D.audio.file).toLowerCase():null;
   const rec=want?files.find(f=>f.url&&!f.stem&&String(f.name||"").toLowerCase()===want&&fromFb(f.url)):null;D._rec=rec?rec.url:null;
   try{const tk="bassticks/"+user.uid+"/"+board+"_"+songId;D._ticksRef=firebase.storage().ref(tk+".json");D._ticksRefDrums=firebase.storage().ref(tk+"_drums.json");}catch{D._ticksRef=null;}
+  try{D._live=bsLive(board,snap.data(),song,user);}catch(e){console.error(e);}
   return D;}
 (async()=>{try{const D=await loadSong();if(D)boot(D);}catch(e){console.error(e);bsMsg("Couldn't open Bass School: "+(e&&e.message||e));}})();
 
@@ -907,6 +941,7 @@ function layPlan(mode,H,mini){const P=$("#parts"),box=$("#plan"),secs=ROWS.flat(
 $("#plan")._rows=[...$("#plan").children].map(d=>[d,[...d.children]]);
 document.body.classList.toggle("voc",VOC);arrangePlan();{const o=new ResizeObserver(arrangePlan);o.observe(document.body);o.observe($("#plan"));}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ARRKEY="";WW.clear();VFIT.clear();arrangePlan();if(VOC&&PSEL)drawLines();});addEventListener("resize",arrangePlan);
 /* below the map: the selected part (a section) or pattern, its notes at the chosen level in lines of a few bars, scrolling up and down */
+let LIVE=false;/* Rehearsal live (tools/soundcheck/live.js, only inside Soundcheck) moves the notes itself */
 let PSEL=null,PLINES=[],PCUR=null,PW=0,PLVL=lsGet("plvl",99),PUSER=0;
 /* scrolling the notes by hand pauses the automatic page turns for a few seconds */
 for(const ev of["wheel","touchstart","keydown"])$("#pdStaff").addEventListener(ev,()=>{PUSER=Date.now();},{passive:true});
@@ -923,7 +958,7 @@ function selPart(sel,keep){if(!keep)Player.stop();if(VOC&&sel.kind==="pat")sel={
   /* playing on into the next part: its lines are already there, so only the fading moves and the page stays put */
   if(keep&&PLINES.length&&PLINES[0].a<=sel.a&&PW===$("#pdStaff").clientWidth)fadeLines();else{drawLines();$("#pdStaff").scrollTop=0;}Player.sync();}
 /* faded: everything but the selected part. While playing, what comes next wakes up two bars before it starts (u = the position, end = where playing stops) */
-function fadeLines(u,end){if(!PSEL)return;let b=PSEL.b;if(u!=null&&b<LAST_BAR&&end>START[b+1]+.1&&u>=START[Math.max(PSEL.a,b-1)]){const t=blkAt(b+1);if(t)b=PSEL.kind==="pat"?t.b:SECS.find(q=>q.a<=t.a&&q.b>=t.b).b;}
+function fadeLines(u,end){if(!PSEL||LIVE)return;let b=PSEL.b;if(u!=null&&b<LAST_BAR&&end>START[b+1]+.1&&u>=START[Math.max(PSEL.a,b-1)]){const t=blkAt(b+1);if(t)b=PSEL.kind==="pat"?t.b:SECS.find(q=>q.a<=t.a&&q.b>=t.b).b;}
   for(const l of PLINES){const far=l.a<PSEL.a||l.a>b;if(far!==l.far){l.far=far;l.line.classList.toggle("far",far);}}}
 $("#pdLvl").addEventListener("change",e=>{PLVL=+e.target.value;lsSet("plvl",PLVL);drawLines();Player.relevel();});
 $("#pdLearn").addEventListener("click",()=>{if(PSEL&&PSEL.kind==="pat")goLearn(PSEL.t.mod,PSEL.t);});
@@ -949,7 +984,7 @@ function drawLines(){const box=$("#pdStaff"),cw=box.clientWidth-10;if(!PSEL||cw<
   if(VOC&&!PIECES.length)box.append(el("div",{class:"nolyr"},"This song has no timed lyrics yet, so only the chords are shown."));
   SPX=F.sp;try{for(const t of groups()){if(t.a<PSEL.a)continue;
     for(let a=t.a;a<=t.b;a+=n){const b=Math.min(t.b,a+n-1),line=el("div",{class:"pline"}),sp=markAttn(span(a,b,Array.from({length:b-a+1},(_,k)=>lvBar(t,L,a+k))),L);box.append(line);
-      const pl={a,b,line,sp,r:VOC?renderVoc(line,sp,t.mod,F):drawStaff(line,sp,t.mod,null,null)};PLINES.push(pl);line.addEventListener("click",e=>Player.seekAt(pl,e));}}}finally{SPX=SPX0;}
+      const pl={a,b,line,sp,r:VOC?renderVoc(line,sp,t.mod,F):drawStaff(line,sp,t.mod,null,null)};PLINES.push(pl);line.addEventListener("click",e=>LIVE?Live.tap(pl,e):Player.seekAt(pl,e));}}}finally{SPX=SPX0;}
   if(!VOC){const full=Math.max(LM+n*(16*F.sp+PAD)+10,...PLINES.map(l=>+l.r.ph.ownerSVGElement.getAttribute("width")));/* bars a line does not use: grey */
     const ends=PLINES.filter(l=>l.b-l.a+1===n).map(l=>l.r.end),right=ends.length?Math.max(...ends):full-10;
     for(const l of PLINES)if(l.b-l.a+1<n){const v=l.r.ph.ownerSVGElement,x=l.r.end+3,e=document.createElementNS(NS,"rect");for(const[a,b]of Object.entries({x,y:l.r.y0,width:Math.max(0,right-x),height:l.r.y1-l.r.y0}))e.setAttribute(a,b);e.style.fill="var(--empty)";
@@ -967,7 +1002,7 @@ function partsHead(u,end=0){const box=$("#pdStaff");fadeLines(end?u:null,end);
     PLINES.forEach((l,i)=>{const on=i===c||i===c2;if(on!==!!l.cur){l.cur=on;l.line.classList.toggle("cur",on);}});}
   PLINES.forEach((l,i)=>{const inside=u!=null&&u>=START[l.a]&&u<START[l.b+1],x=inside?l.r.xOf(u-START[l.a]):-10;if(x!==l.x){l.x=x;l.r.ph.setAttribute("x1",x);l.r.ph.setAttribute("x2",x);}
     /* the page turns only when it has to: as the last line in full view starts playing (or a line out of view does), it moves to the top */
-    if(inside&&l!==PCUR){PCUR=l;if(Date.now()-PUSER>4000){const br=box.getBoundingClientRect(),seen=q=>{const r=q.line.getBoundingClientRect();return r.top>=br.top-4&&r.bottom<=br.bottom+3;},nx=PLINES[i+1];
+    if(inside&&l!==PCUR){PCUR=l;if(!LIVE&&Date.now()-PUSER>4000){const br=box.getBoundingClientRect(),seen=q=>{const r=q.line.getBoundingClientRect();return r.top>=br.top-4&&r.bottom<=br.bottom+3;},nx=PLINES[i+1];
       if(!seen(l)||nx&&!seen(nx))glide(box,box.scrollTop+l.line.getBoundingClientRect().top-br.top-4);}}});
   if(u==null)PCUR=null;}
 /* playing: the pattern, the whole part, or from here to the end of the song. A song with a recording (AUDIO: the time of
@@ -1203,7 +1238,150 @@ mixNote();flyReset();renderLearn();showTab(TABS.includes(location.hash.slice(1))
   if(!back)return;const b=$("#scBack");b.href=back;b.hidden=false;
   b.addEventListener("click",e=>{e.preventDefault();Snd.stop();Player.stop();location.href=back;});})();
 
-window.__bs={vocFit,vocOk,vocPlace,vmOf,D,MODS,TL,BARS,CHORDS,FIRST_BAR,LAST_BAR,lenOf,parseBar,autoBar,levelBar,span,why,tplOf};
+/* ============ Rehearsal live ============
+   The whole band sees the same spot of the same song while playing it, in silence. One device leads; its doc (rehearsalLive/<band>) says only
+   "position u (16ths from the song's start) is at server time `at`, at `bpm`", so every screen works out where the song is by itself,
+   on a clock measured against the server (N.clock). Nothing is sent while the song runs, only when the leader does something.
+   doc: {on, lead (the leading device), name, song, title, st:"ready"|"play", u, at, bpm, loop:[first bar, last bar]|null, from (where it was last started), seen} */
+const Live=(()=>{const N=D._live;if(!N)return{tap(){}};
+  const CID=N.cid,FIRST=START[FIRST_BAR],END=START[LAST_BAR+1],BEAT=4,SECL=SECS.length?SECS:[{sec:"Song",a:FIRST_BAR,b:LAST_BAR}];
+  let doc=null,off=null,follow=true,armed=null,anc=null,err="",clockBusy=false,raf=0,leaving=false;
+  const now=()=>Date.now()+(off||0),lead=()=>!!doc&&doc.on&&doc.lead===CID,fresh=()=>!!doc&&doc.on&&Math.abs(now()-(doc.seen||0))<600000;
+  const msOf=(u,d=doc)=>u*15000/d.bpm;/* 16ths → ms */
+  const raw=(t=now(),d=doc)=>d.st==="play"?d.u+(t-d.at)*d.bpm/15000:d.u;
+  const wrap=(p,d=doc)=>{const l=d.loop;if(!l||d.st!=="play")return p;const a=START[l[0]],b=START[l[1]+1];return d.u<b&&p>=b?a+(p-a)%(b-a):p;};
+  const barOf=u=>{let b=FIRST_BAR;while(b<LAST_BAR&&START[b+1]<=u+1e-6)b++;return b;},secOf=b=>SECL.find(s=>b>=s.a&&b<=s.b)||SECL[0];
+  const clampBpm=v=>Math.round(Math.max(30,Math.min(260,v))*10)/10;
+
+  /* ---- screen ---- */
+  const btn=(id,txt,title,fn,cls="btn")=>el("button",{id,class:cls,title,"aria-label":title,onclick:fn},txt);
+  const go=btn("lvGo","◉ Live","Rehearsal live: everyone's notes move together",()=>{if(doc&&doc.on&&fresh())enter();else start();},"btn sm");$("#gearBtn").before(go);
+  const songSel=el("select",{id:"lvSong","aria-label":"Song"}),partSel=el("select",{id:"lvPart","aria-label":"Part"}),bar=el("div",{id:"liveBar",role:"group","aria-label":"Rehearsal live",hidden:true});
+  const big=el("div",{id:"lvCount","aria-live":"polite",hidden:true}),back=btn("lvBack","↧ Back to live","Follow the band again",()=>{follow=true;},"btn primary");back.hidden=true;
+  const info=el("span",{id:"lvInfo"}),beats=el("span",{class:"lvbeats","aria-hidden":"true"},[0,1,2,3].map(()=>el("i")));
+  const bPlay=btn("lvPlay","▶ Start","Start with a count of four on every screen",()=>playStop(),"btn primary"),bAgain=btn("lvAgain","⟲ Again","Back to where you last started",()=>again()),
+    bNow=el("button",{id:"lvNow",class:"btn",title:"Tap exactly on the first beat: every screen moves there and the tempo follows you"},el("b",{},"NOW"),el("small",{})),
+    bLoop=btn("lvLoop","Repeat part","Repeat this part until you turn it off",()=>loop()),bpmV=el("b",{id:"lvBpm",class:"mono"}),
+    tempo=el("span",{class:"lvtempo",title:"Tempo (beats per minute)"},btn("lvSlow","−","Slower",()=>setBpm(-1)),bpmV,btn("lvFast","+","Faster",()=>setBpm(1))),
+    bClick=btn("lvClick","Click","A click on this device only (use an earphone)",()=>clickToggle()),bTake=btn("lvTake","Take the lead","Control the song from this device",()=>sure(bTake,take)),
+    bLeave=btn("lvLeave","Leave","Leave the rehearsal on this device",()=>leave()),bEnd=btn("lvEnd","End","End the rehearsal for everyone",()=>sure(bEnd,()=>{commit({on:false});leave();}));
+  bNow.addEventListener("pointerdown",e=>{e.preventDefault();tapNow();});/* on the press, not the release: this is a beat */
+  bNow.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.repeat){e.preventDefault();e.stopPropagation();tapNow();}});
+  bar.append(el("div",{class:"lvrow lvstat"},el("span",{class:"lvdot"},"◉"),info,beats,el("span",{class:"grow"}),bClick,bTake,bLeave,bEnd),el("div",{class:"lvrow lvlead"},songSel,partSel,bPlay,bAgain,tempo,bLoop,bNow));
+  document.body.append(bar);$("#pdet").append(back,big);
+  songSel.append(...N.songs.map(s=>el("option",{value:s.id},s.title)));songSel.value=N.song;
+  songSel.addEventListener("change",()=>{const s=N.songs.find(x=>x.id===songSel.value);songSel.blur();if(s&&lead())commit({song:s.id,title:s.title,st:"ready",u:0,at:0,bpm:0,loop:null});});
+  partSel.append(...SECL.map((s,i)=>el("option",{value:i},`${s.sec} · ${s.a}`)));
+  /* stopped: the part is where you'll start. Playing: the part waits for NOW */
+  partSel.addEventListener("change",()=>{const s=SECL[+partSel.value];partSel.blur();if(!lead())return;follow=true;if(doc.st==="play"){armed=s;}else{anc=null;commit({u:START[s.a],loop:doc.loop?[s.a,s.b]:null});}show();});
+  /* a press that can't be undone by the others asks for a second press */
+  function sure(b,fn){if(b.dataset.ask){clearTimeout(+b.dataset.ask);delete b.dataset.ask;b.textContent=b._t;fn();return;}b._t=b.textContent;b.textContent="Tap again";b.dataset.ask=setTimeout(()=>{delete b.dataset.ask;b.textContent=b._t;},2500);}
+
+  /* ---- the leader ---- */
+  const say=t=>{err=t;show();};
+  const writing=p=>p.then(()=>{if(err)say("");}).catch(e=>say(e&&e.code==="permission-denied"?"Your account can't lead (view only).":"No connection: the others don't see this yet."));
+  function commit(ch){doc={...doc,...ch,seen:now()};writing(N.set(doc));onDoc();}
+  const fresh0=()=>({on:true,lead:CID,name:N.name,song:N.song,title:N.title,st:"ready",u:FIRST,at:0,from:FIRST,bpm:clampBpm(+lsGet("livebpm",0)||BPM),loop:null});
+  async function start(){go.disabled=true;if(await clock()){/* someone may have started a moment ago: ask the server, not what this device has heard */
+      let d=null;try{d=await N.peek();}catch(e){if(e&&e.code=="permission-denied")err="This account can't join.";go.disabled=false;alertGo();return;}
+      if(d&&d.on){const k=doc;doc=d;if(fresh()){enter();go.disabled=false;return;}doc=k;}
+      doc=fresh0();enter();commit({});}else{err="Couldn't reach the server. Check the internet connection.";alertGo();}go.disabled=false;}
+  function alertGo(){go.textContent="No connection";setTimeout(show,2500);}
+  function take(){if(off==null||!doc||!doc.on)return;anc=null;armed=null;const p=wrap(raw()),t=now();/* carry on from the same spot */
+    commit(doc.st==="play"&&t>=doc.at?{lead:CID,name:N.name,u:p,at:t}:{lead:CID,name:N.name});}
+  function playStop(){if(!lead()||off==null)return;armed=null;
+    if(doc.st==="play"){const b=barOf(Math.max(0,Math.min(END-1,wrap(raw()))));anc=null;commit({st:"ready",u:raw()<doc.u?doc.u:START[b],at:0});return;}
+    const at=now()+msOf(16)+500;anc={t:at,u:doc.u};follow=true;commit({st:"play",at,from:doc.u});}
+  function again(){if(!lead())return;armed=null;anc=null;follow=true;commit({st:"ready",u:doc.from??FIRST,at:0});}
+  function setBpm(d){if(!lead())return;anc=null;const ch={bpm:clampBpm(Math.round(doc.bpm)+d)},t=now();if(doc.st==="play"&&t>=doc.at)Object.assign(ch,{u:wrap(raw(t)),at:t});else if(doc.st==="play")ch.at=doc.at;commit(ch);lsSet("livebpm",doc.bpm);}
+  function loop(){if(!lead())return;anc=null;const t=now(),p=wrap(raw(t)),on=!doc.loop,s=secOf(barOf(Math.max(0,p))),ch={loop:on?[s.a,s.b]:null};if(doc.st==="play"&&t>=doc.at)Object.assign(ch,{u:p,at:t});commit(ch);}
+  /* what a NOW would mean at this moment: {u: the spot, d: how far from where the screens are, text} */
+  function target(t=now()){if(armed)return{u:START[armed.a],d:null,text:armed.sec};
+    if(doc.st!=="play")return{u:doc.u,d:null,text:secText(doc.u)};
+    const r=raw(t),p=wrap(r);if(r<doc.u+1e-6&&t<doc.at+200)return{u:doc.u,d:doc.u-r,text:secText(doc.u)};
+    let best=null;const add=(u,d,text,w)=>{if(!best||Math.abs(d)*w<best.k)best={u,d,text,k:Math.abs(d)*w};},near=d=>Math.abs(d)<=24;
+    /* the first beat of a part nearby wins (but not the one just tapped); else the nearest bar */
+    for(const s of SECL){const u=START[s.a];if(near(u-p)&&!(anc&&anc.hit&&anc.u===u&&p>=u))add(u,u-p,s.sec,.001);}
+    if(doc.loop){const a=START[doc.loop[0]],b=START[doc.loop[1]+1];if(near(b-p))add(a,b-p,secOf(doc.loop[0]).sec+" again",.0005);}
+    if(!best)for(let b=Math.max(FIRST_BAR,barOf(p)-1);b<=Math.min(LAST_BAR,barOf(p)+2);b++)add(START[b],START[b]-p,"bar "+b,1);
+    return best;}
+  const secText=u=>{const b=barOf(u),s=secOf(b);return s.a===b?s.sec:"bar "+b;};
+  function tapNow(){if(!lead()||off==null)return;const t=now(),g=target(t);let bpm=doc.bpm;bNow.classList.remove("hit");void bNow.offsetWidth;bNow.classList.add("hit");
+    /* the tempo really played since the last sure spot (two bars at least); a longer stretch counts for more */
+    if(anc&&doc.st==="play"&&g.d!=null){const du=(anc.r??0)+(raw(t)+g.d)-doc.u,dt=t-anc.t;if(du>=32&&dt>0){const m=du*15000/dt;if(m>bpm*.8&&m<bpm*1.25)bpm=clampBpm(bpm+(m-bpm)*Math.min(1,du/96));}}
+    const from=doc.st!=="play"||armed?g.u:doc.from??FIRST;anc={t,u:g.u,r:0,hit:true};armed=null;follow=true;const l=doc.loop;
+    const out=l&&!(g.u>=START[l[0]]&&g.u<START[l[1]+1]),s=secOf(barOf(g.u));commit({st:"play",u:g.u,at:t,bpm,from,loop:out?[s.a,s.b]:l});lsSet("livebpm",bpm);}
+  /* stopped: a tap on the notes chooses the bar to start from */
+  function tap(pl,e){if(!lead()||doc.st==="play")return;const v=pl.r.ph.ownerSVGElement,rc=v.getBoundingClientRect(),x=(e.clientX-rc.left)*v.viewBox.baseVal.width/rc.width;
+    let b=pl.a;for(let q=pl.a;q<=pl.b;q++){const x0=pl.r.xOf(START[q]-START[pl.a]);if(pl.r.rtl?x<=x0+6:x>=x0-6)b=q;}
+    anc=null;follow=true;const s=secOf(b);commit({u:START[b],loop:doc.loop?[s.a,s.b]:null});}
+  /* a page-turner pedal or a keyboard: forward = NOW, back = start / stop */
+  document.addEventListener("keydown",e=>{if(!LIVE||e.ctrlKey||e.altKey||e.metaKey)return;const t=e.target;if(t.closest&&t.closest("select,input,textarea"))return;
+    const f=["PageDown","ArrowRight","ArrowDown"," "].includes(e.key),b=["PageUp","ArrowLeft","ArrowUp"].includes(e.key);if(!f&&!b)return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat||!lead())return;if(f)tapNow();else playStop();},true);
+
+  /* ---- coming and going ---- */
+  async function clock(){if(clockBusy)return off!=null;clockBusy=true;try{let best=null;for(let i=0;i<6;i++){const c=await N.clock();if(!best||c.rtt<best.rtt)best=c;}off=best.off;}catch(e){if(e&&e.code==="permission-denied")err="This account can't join.";}clockBusy=false;show();return off!=null;}
+  const setUrl=on=>{const p=new URLSearchParams(location.search);if(on)p.set("live","1");else p.delete("live");return location.pathname+"?"+p;};
+  function enter(){if(LIVE)return;Player.stop();LIVE=true;follow=true;history.replaceState(null,"",setUrl(true));document.body.classList.add("live");bar.hidden=false;
+    const keep=lsGet("psel",null);selPart({kind:"sec",sec:TL[0].sec});lsSet("psel",keep);/* every line of the song, and the part chosen for practice stays */
+    setTimeout(()=>{drawLines();Wake.on();});if(off==null)clock();onDoc();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);}
+  function leave(){if(leaving)return;leaving=true;setTimeout(()=>location.replace(setUrl(false)),250);}
+  function onDoc(){if(!LIVE){show();return;}
+    if(doc&&!doc.on){info.textContent="The rehearsal has ended.";leave();return;}
+    if(doc&&doc.song!==N.song&&!leaving){const s=N.songs.find(x=>x.id===doc.song);
+      if(s){leaving=true;if(sessionStorage.getItem("sc_bs_return"))sessionStorage.setItem("sc_bs_return",s.id);setTimeout(()=>location.replace(N.url(s.id)),doc.lead===CID?250:0);return;}}
+    /* the song was just chosen: this device (the leader's) knows its tempo */
+    if(lead()&&!doc.bpm){commit({u:FIRST,from:FIRST,bpm:fresh0().bpm});return;}
+    if(!lead())armed=null;show();}
+  const same=()=>doc&&doc.on&&doc.song===N.song&&doc.bpm>0;
+  N.watch(d=>{const was=doc&&doc.st;doc=d;if(d&&d.st==="play"&&was!=="play")follow=true;onDoc();},e=>{if(LIVE)say(e&&e.code==="permission-denied"?"This account can't join.":"No connection.");});
+  setInterval(()=>{if(lead()&&LIVE&&!leaving)N.beat(now()).catch(()=>{});},120000);setInterval(()=>{if(LIVE&&document.visibilityState==="visible")clock();else show();},240000);
+  document.addEventListener("visibilitychange",()=>{if(LIVE&&document.visibilityState==="visible"){clock().then(()=>{if(lead()&&!leaving)N.beat(now()).catch(()=>{});});}});
+  /* some browsers only keep the screen on after a touch */
+  document.addEventListener("pointerdown",()=>{if(LIVE){Wake.on();if(clickOn&&AC&&AC.state!=="running")AC.resume().then(show).catch(()=>{});}},{passive:true});
+
+  /* ---- what the bar says ---- */
+  function show(){const l=lead();go.textContent=doc&&doc.on&&fresh()&&!l?"◉ Join live":"◉ Live";go.classList.toggle("on",!!(doc&&doc.on&&fresh()));go.hidden=LIVE;if(!LIVE)return;
+    document.body.classList.toggle("livelead",l);for(const b of[bEnd])b.hidden=!l;bTake.hidden=l||!same();bLeave.hidden=l;
+    info.textContent=err||(off==null?"Connecting…":!doc||!doc.on?"Waiting for the leader…":doc.song!==N.song?(N.songs.some(s=>s.id===doc.song)?"Opening ":"No notes for ")+(doc.title||"the next song")+"…":l?"You're leading":`${doc.name||"Someone"} is leading`);
+    bClick.setAttribute("aria-pressed",String(clickOn));bClick.textContent=clickOn&&AC&&AC.state!=="running"?"Tap for click":"Click";if(!same())return;
+    const pl=doc.st==="play";bPlay.textContent=pl?"■ Stop":"▶ Start";bPlay.title=pl?"Stop here":"Start with a count of four on every screen";bpmV.textContent=String(Math.round(doc.bpm));bLoop.setAttribute("aria-pressed",String(!!doc.loop));
+    if(!armed)partSel.value=String(SECL.indexOf(secOf(barOf(Math.max(0,Math.min(END-1,wrap(raw())))))));}
+
+  /* ---- every frame: where the song is, the marker, the bar, the scroll ---- */
+  let HBL=null,HBB=null,HB=null,cur=null,last=0,shown="";
+  const userScroll=()=>{if(LIVE)follow=false;};for(const ev of["wheel","touchmove"])$("#pdStaff").addEventListener(ev,userScroll,{passive:true});
+  function frame(t){raf=requestAnimationFrame(frame);const dt=Math.min(100,t-last);last=t;if(!same()||off==null||!PLINES.length){big.hidden=true;return;}
+    const r=raw(),play=doc.st==="play";
+    if(play&&!doc.loop&&r>=END){if(lead()){armed=null;anc=null;commit({st:"ready",u:FIRST,at:0});}return;}
+    const p=Math.max(0,Math.min(END-.01,wrap(Math.max(r,doc.u)))),b=barOf(p),sc=secOf(b);partsHead(p,play?(doc.loop?START[doc.loop[1]+1]:END):0);
+    /* the count: 4 beats before the start */
+    const left=play&&r<doc.u?Math.ceil((doc.u-r)/BEAT-1e-6):0;big.hidden=!left;if(left)big.textContent=left>4?"Ready":String(5-left);
+    const bt=left?left>4?-1:4-left:play?Math.floor((p-START[b])/BEAT):-1,g=lead()?target():null,key=[b,bt,play,g&&g.text,lenOf(b),armed&&armed.sec].join();
+    if(key!==shown){shown=key;[...beats.children].forEach((e,i)=>{e.classList.toggle("on",i===bt);e.hidden=i>=lenOf(b)/BEAT;});$("#pdTitle").textContent=sc.sec;$("#pdBars").textContent=`Bar ${b}`+(doc.loop?" · repeating":"");
+      if(g){bNow.lastChild.textContent=(armed?"jump to ":"1st beat: ")+g.text;bNow.classList.toggle("armed",!!armed);}if(lead()&&!armed&&document.activeElement!==partSel)partSel.value=String(SECL.indexOf(sc));}
+    /* the bar being played, lit */
+    const i=PLINES.findIndex(l=>b>=l.a&&b<=l.b),l=PLINES[i];if(!l)return;
+    if(HBL!==l||HBB!==b){HBL=l;HBB=b;if(HB)HB.remove();const s=l.r.ph.ownerSVGElement,V=s.viewBox.baseVal,x0=l.r.xOf(START[b]-START[l.a]),x1=l.r.xOf(START[b+1]-START[l.a]-.02);HB=document.createElementNS(NS,"rect");
+      for(const[k,v]of Object.entries({x:Math.min(x0,x1)-4,y:V.y,width:Math.abs(x1-x0)+6,height:V.height,rx:6,class:"lvbar"}))HB.setAttribute(k,v);s.insertBefore(HB,s.firstChild);}
+    /* the scroll: steady, like a teleprompter. The line being played moves up slowly while it's played and always stays whole in view */
+    back.hidden=follow;const box=$("#pdStaff");if(!follow){cur=null;return;}
+    const top=q=>q.line.offsetTop-PLINES[0].line.offsetTop,h=l.line.offsetHeight,nx=PLINES[i+1],f=(p-START[l.a])/(START[l.b+1]-START[l.a]),H=box.clientHeight;
+    const y=top(l)+f*(nx?top(nx)-top(l):h),want=Math.max(0,Math.min(box.scrollHeight-H,y-Math.max(0,Math.min(Math.max(h*1.04,H*.24),H-h))));
+    if(cur==null||Math.abs(box.scrollTop-cur)>3)cur=box.scrollTop;cur+=(want-cur)*(1-Math.exp(-dt/220));if(Math.abs(want-cur)<.3)cur=want;box.scrollTop=cur;}
+
+  /* ---- the click: on this device only, from the same clock ---- */
+  let AC=null,clickOn=lsGet("liveclick",false)===true,done=-1e9;
+  function clickToggle(){const A=window.AudioContext||window.webkitAudioContext;if(clickOn&&AC&&AC.state!=="running"){AC.resume().then(show);return;}clickOn=!clickOn;lsSet("liveclick",clickOn);if(clickOn){AC??=new A();AC.resume().then(show).catch(()=>{});}show();}
+  if(clickOn)try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch{}
+  function beep(at,acc){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=acc?1600:1050;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(acc?.8:.45,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+.05);o.connect(g).connect(AC.destination);o.start(at);o.stop(at+.06);(window.__clicks??=[]).push([at,acc]);if(window.__clicks.length>64)window.__clicks.shift();}
+  setInterval(()=>{if(!LIVE||!clickOn||!AC||AC.state!=="running"||!same()||off==null||doc.st!=="play")return;const t=now();
+    for(let q=Math.max(Math.ceil(doc.u/BEAT)*BEAT-16,Math.ceil(raw(t)/BEAT-1e-6)*BEAT);;q+=BEAT){const at=doc.at+msOf(q-doc.u);if(at>t+160)break;if(!doc.loop&&q>=END)break;if(at<=done+msOf(BEAT)*.5)continue;/* a NOW never makes two clicks in a row */
+      done=at;const w=wrap(q);beep(Math.max(AC.currentTime,AC.currentTime+(at-t)/1000-(AC.outputLatency||0)),q<doc.u?q===doc.u-16:w===START[barOf(w)]);}},30);
+
+  show();if(N.join)enter();
+  return{tap,get state(){return{doc,off,pos:doc?wrap(raw()):null,lead:lead(),follow,anc,target:same()?target():null};},force(o){off=o;}};})();
+window.__bs={Live,vocFit,vocOk,vocPlace,vmOf,D,MODS,TL,BARS,CHORDS,FIRST_BAR,LAST_BAR,lenOf,parseBar,autoBar,levelBar,span,why,tplOf};
 }
 </script>
 </body></html>

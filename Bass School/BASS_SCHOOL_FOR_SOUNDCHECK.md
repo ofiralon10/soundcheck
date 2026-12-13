@@ -34,6 +34,10 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   both exist (same as before). Not signed in / no lesson → a plain message.
 - **Parts only (v0.347)**: `PARTS_ONLY=true` in the engine source hides the tab labels and the button into Learn, and `showTab` always opens Parts.
   Chords, Learn and Song are still there; set it to `false` and rebuild to bring them back.
+- **Rehearsal live (v0.348)**: `tools/soundcheck/live.js` + `live.css`, put at the end of `boot()` by `build.js`; `LIVE=true` in the engine switches off its own
+  page turns, fading and tap-to-play. Entering hides the map and the players and draws the whole song; leaving reloads the page without `live=1`. A song change by
+  the leader reloads every screen on the new song. The scroll is continuous (`frame()`), a wheel or finger scroll detaches until "Back to live".
+  Test without Firebase: several frames of `bass.html?local=a/l.json&band=t&songs=a/l.json,b/l.json&cid=A&name=…&skew=3000&lag=250` (`bsLiveLocal`: wrong clock, slow network).
 - **Sizes (⚙ menu, remembered per device and screen shape)**: *Song map* (`bs_split`, 10–65 % of the Parts tab) and *Notes size*
   (`bs_nsize`, −50…+50 %). Until it is set, the notes take the size that puts 4 bars in a line if that stays readable; a line
   holds 4, 2 or 1 bars and the note spacing stretches to fill it (`noteFit`). When the names do not all fit in the map it turns *mini*

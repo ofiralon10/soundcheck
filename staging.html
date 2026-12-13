@@ -290,6 +290,9 @@
   .song-action-row{display:flex;gap:8px;margin-bottom:10px}
   .song-action-btn{flex:1;padding:11px 0;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-family:var(--display);font-weight:600;font-size:13.5px;color:var(--text);cursor:pointer;text-align:center;transition:background .15s}
   .song-action-btn:active{background:var(--surface-3)}
+  .live-banner{display:flex;align-items:center;gap:10px;margin:6px 0 10px;padding:8px 10px 8px 14px;border:1.5px solid var(--drums);border-radius:12px;background:rgba(242,84,91,.12);font-size:14px}
+  .live-banner .live-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .live-banner .btn{flex:none;width:auto;margin:0;padding:8px 18px}
   .song-icon-btn.bs-btn{color:var(--bass);padding:6px;border:1px solid var(--bass);border-radius:999px}
   .song-icon-btn{position:relative;background:none;border:none;color:var(--muted);cursor:pointer;padding:8px;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:color .15s;-webkit-tap-highlight-color:rgba(255,255,255,.1);touch-action:manipulation}
   .song-icon-btn:active{color:var(--text);background:var(--surface-3)}
@@ -468,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.347';
+const VERSION='0.348';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -508,6 +511,11 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.348':[
+    'Rehearsal live: in the school page (🎓) tap ◉ Live, and everyone who joins sees the notes, chords or lyrics move together while you play. No sound, no scrolling by hand.',
+    'One person leads: picks the song and part, starts with a count of four, and taps NOW on a first beat to keep the screens with the band.',
+    'When a rehearsal is live, a Join button shows here at the top.',
+  ],
   '0.347':[
     'School page: the Parts / Chords / Learn / Song labels are hidden for now; it always opens on Parts.',
   ],
@@ -1185,6 +1193,23 @@ function openBassSchool(s,url){
 }
 // Came back with the browser's Back and the page was restored as it was: nothing to reopen.
 window.addEventListener('pageshow',e=>{ if(e.persisted){ try{ sessionStorage.removeItem('sc_bs_return'); }catch(_){} } });
+// ---- Rehearsal live (v0.348) ----
+// The school page (bass.html) runs it; its state is rehearsalLive/{band}. Here: only the "Join" line while one is on.
+// `seen` is refreshed by the leader every 2 minutes, so a session nobody ended disappears after 10.
+function LiveBanner({songs}){
+  const [d,setD]=useState(null), [,tick]=useState(0);
+  useEffect(()=>{ if(!db) return; let off=null;
+    try{ off=db.collection('rehearsalLive').doc(BOARD).onSnapshot(s=>setD(s.exists?s.data():null),()=>setD(null)); }catch(_){}
+    const t=setInterval(()=>tick(n=>n+1),60000);
+    return ()=>{ if(off) off(); clearInterval(t); }; },[BOARD]);
+  if(!d||!d.on||Math.abs(Date.now()-(d.seen||0))>600000) return null;
+  const s=(songs||[]).find(x=>x.id===d.song), has=s&&(s.files||[]).some(x=>x.url&&BASS_LESSON.test(x.name||''));
+  if(!has) return null;
+  return <div className="live-banner">
+    <span className="live-txt"><b>◉ Rehearsal live</b> · <bdi>{s.title}</bdi>{d.name?<span> · led by <bdi>{d.name}</bdi></span>:null}</span>
+    <button className="btn" onClick={()=>openBassSchool(s,bassSchoolUrl(s)+'&live=1')}>Join</button>
+  </div>;
+}
 function getSavedShow(){ try{ return localStorage.getItem('sc_show')||''; }catch(_){ return ''; } }
 function setSavedShow(id){ try{ localStorage.setItem('sc_show',id||''); }catch(_){} }
 function actorName(){ return MY_NAME || 'Someone'; }
@@ -1820,6 +1845,7 @@ function App(){
     <React.Fragment>
       <Header state={state} update={update} onSwitch={switchBoard} showId={curShowId} />
       {isStaging() && <div className="stagingbar">STAGING COPY · changes here don't touch the live board</div>}
+      <LiveBanner songs={state.songs}/>
       {showChangelog && <div className="files-modal" onClick={e=>{if(e.target===e.currentTarget) dismissChangelog();}}>
         <div className="files-panel" style={{maxWidth:380,textAlign:'center'}}>
           <div style={{fontSize:40,marginBottom:8}}>🎵</div>
