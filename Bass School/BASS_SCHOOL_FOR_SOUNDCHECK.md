@@ -36,6 +36,15 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   Chords, Learn and Song are still there; set it to `false` and rebuild to bring them back.
 - **Small speakers (v0.351)**: phone and tablet speakers play almost nothing under 250 Hz, so the bass stem was silent there, even in solo. `smallFx` adds its overtones
   (inside `makeMix`, before the level gain, so level and solo still apply). ⚙ switch, per device (`localStorage bs_small`), on by default for touch screens; it also raises the guide bass an octave.
+- **Small speakers, automatic (v0.352)**: `bs_small_mode` = auto | 1 | 0. Auto: on for a touch device, off when `Out` finds earphones or Bluetooth: by a device name
+  (`enumerateDevices`, only once the site may use the microphone; "Notice wired earphones too" asks for that) or by `AudioContext.outputLatency` over .13 s while playing
+  (Bluetooth). A guess, not a fact the browser gives: not yet confirmed on a real tablet.
+- **Upright tablet (v0.352)**: from 560 px wide (was 700) the Parts tab uses the one-screen layout; the map gets 27% of it.
+- **Listen (v0.352)**: `follow.js` → features every 46 ms (12 notes + 3 bands of hits) and a map of place × tempo; `folPilot` decides what the screens are told.
+  Test: `follow-test/band.py` makes a pretend band from stems (other tempo, wandering, room, noise; exact truth), `run.js` prints how far off the screens were, `skip.js` leaves
+  bars out, `inpage.js` runs it on a band recording inside a Soundcheck page. Results 2026-12-13: typical error 20-70 ms; on the band's own Goodbye Yellow Brick Road recording (8 July)
+  it started and stayed on the right parts from four different starting points. Weak spots: 5-10 s (sometimes more) to catch a start; parts with the same chords (it stays
+  put or takes 5-10 s to believe a skipped part); needs the same key as the recording. Band recordings of 2026-07-08 play 8.8% too fast (44.1 kHz saved as 48): correct that first.
 - **Rehearsal live (v0.348)**: `tools/soundcheck/live.js` + `live.css`, put at the end of `boot()` by `build.js`; `LIVE=true` in the engine switches off its own
   page turns, fading and tap-to-play. Entering hides the map and the players and draws the whole song; leaving reloads the page without `live=1`. A song change by
   the leader reloads every screen on the new song. The scroll is continuous (`frame()`), a wheel or finger scroll detaches until "Back to live".

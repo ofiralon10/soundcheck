@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.351';
+const VERSION='0.352';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,11 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.352':[
+    'Rehearsal live, an experiment: the leader can tap 🎤 Listen, and the screens follow what the microphone hears: start, tempo, and stop. Nothing is recorded, and NOW still corrects it.',
+    'School page: "Small speakers" now switches itself off when it finds earphones or a Bluetooth speaker. It can still be set by hand in the Sound menu (⚙).',
+    'School page: on a tablet held upright, the song map takes half the height, so more lines of notes fit.',
+  ],
   '0.351':[
     'School page: the bass can now be heard on phone and tablet speakers. With headphones or real speakers, switch off "Small speakers" in the Sound menu (⚙).',
   ],
