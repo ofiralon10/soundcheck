@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.358';
+const VERSION='0.359';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.359':[
+    'School page: Notes size in the ⚙ menu now picks 1, 2, 4, 6 or 8 bars in a line.',
+  ],
   '0.358':[
     'School page: the colour bar at the start of each line is wider.',
   ],

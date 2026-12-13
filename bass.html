@@ -295,7 +295,7 @@ body.live #pdStaff .phl{display:none}
     <label class="ctl bassonly nodrum" for="pdLbl">Marks under the notes <select id="pdLbl" aria-label="Marks under the notes" title="What is written under each note"><option value="none">No marks</option><option value="note">Note names</option><option value="chord">From the root</option><option value="deg">Key degrees</option></select></label>
     <label class="ctl sw-ctl bassonly nodrum" for="mnHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="mnHl" type="checkbox" class="hlsw"> Highlights</label>
     <div class="ctl" id="splitCtl" hidden><label for="split" style="white-space:nowrap">Song map</label> <input id="split" type="range" min="10" max="65" step="1" aria-label="Song map size, the notes get the rest"><span id="splitVal" class="mono"></span><button class="btn sm" id="splitReset" title="Back to the usual size">Reset</button></div>
-    <div class="ctl bassonly" id="nsizeCtl"><label for="nsize" style="white-space:nowrap">Notes size</label> <input id="nsize" type="range" min="-50" max="50" step="5" aria-label="Notes size, smaller fits more bars"><span id="nsizeVal" class="mono"></span><button class="btn sm" id="nsizeReset" title="The size that fits 4 bars in a line, when that is still readable">Reset</button></div>
+    <div class="ctl bassonly" id="nsizeCtl"><label for="nsize" style="white-space:nowrap">Notes size</label> <input id="nsize" type="range" min="0" max="4" step="1" aria-label="Notes size: bars in a line, 1, 2, 4, 6 or 8"><span id="nsizeVal" class="mono"></span><button class="btn sm" id="nsizeReset" title="The size that fits 4 bars in a line, when that is still readable">Reset</button></div>
     <div class="ctl voconly" id="lsizeCtl"><label for="lsize" style="white-space:nowrap">Lyrics size</label> <input id="lsize" type="range" min="-30" max="30" step="5" aria-label="Lyrics size, smaller fits more bars in a line"><span id="lsizeVal" class="mono"></span><button class="btn sm" id="lsizeReset" title="Back to the usual size">Reset</button></div>
     <label class="ctl" for="frm"><input id="frm" type="checkbox"> Tablet frame (4:3)</label>
   </div>
@@ -988,25 +988,27 @@ function fadeLines(u,end){if(!PSEL||LIVE)return;let b=PSEL.b;if(u!=null&&b<LAST_
   for(const l of PLINES){const far=l.a<PSEL.a||l.a>b;if(far!==l.far){l.far=far;l.line.classList.toggle("far",far);}}}
 $("#pdLvl").addEventListener("change",e=>{PLVL=+e.target.value;lsSet("plvl",PLVL);$("#pdLvlT").textContent="L"+PLVL;drawLines();Player.relevel();});
 $("#pdLearn").addEventListener("click",()=>{if(PSEL&&PSEL.kind==="pat")goLearn(PSEL.t.mod,PSEL.t);});
-/* Notes size: -50…+50 % of the usual size, remembered on this device per screen shape. Until it is set, the size that puts 4 bars in a line
-   (if that is still readable). As many bars as fit go in a line (an even number, or 1 on a narrow screen), and the space between the notes stretches or tightens a little to fill it */
-const NSIZE=(()=>{try{return JSON.parse(localStorage.getItem("bs_nsize"))||{};}catch{return{};}})(),SPX0=20,SPMIN=17,SPMAX=44,PADS={};
+/* Notes size: 1, 2, 4, 6 or 8 bars in a line, remembered on this device per screen shape. Until it is set, 4 bars if that is still readable,
+   else as many as fit. The space between the notes stretches or tightens a little to fill the line */
+const NSIZE=(()=>{try{return JSON.parse(localStorage.getItem("bs_nbars"))||{};}catch{return{};}})(),SPX0=20,SPMIN=17,SPMAX=44,PADS={};
 /* the room one bar needs beside its time: bar line and accidentals, from the fullest line of the song at this level */
 function barPad(L){return PADS[L]??=(()=>{let p=PAD;const tmp=el("div");for(const t of TL)for(let a=t.a;a<=t.b;a+=4){const b=Math.min(t.b,a+3),sp=span(a,b,Array.from({length:b-a+1},(_,k)=>lvBar(t,L,a+k))),r=drawStaff(tmp,sp,t.mod,null,null);
   p=Math.max(p,(+r.ph.ownerSVGElement.getAttribute("width")-LM-sp.total*SPX)/(b-a+1));}return p;})();}
 function noteFit(cw,L){const p=barPad(L),w=(n,s)=>LM+n*(16*s+p),n0=cw>=750?4:cw>=420?2:1,k0=Math.min(1.15,cw/w(n0,SPX0)),k4=cw/w(4,SPMIN),set=NSIZE[SHAPE||"phone"];
-  let k=set!=null?k0*(1+set/100):n0<4&&k4>=.48?k4:k0;const n=EVEN.find(n=>w(n,SPMIN)*k<=cw*1.004)||1;k=Math.min(k,cw/w(n,SPMIN));
-  return{n,k,pct:Math.round((k/k0-1)*100),sp:Math.max(SPMIN,Math.min(SPMAX,((cw/k-LM)/n-p)/16)),set};}
+  let n,k;if(NBARS.includes(set)){n=set;const r=cw/w(n,SPX0);k=r>=.9?Math.min(1.6,r):Math.min(.9,cw/w(n,SPMIN));}
+  else{k=n0<4&&k4>=.48?k4:k0;n=[...NBARS].reverse().find(n=>w(n,SPMIN)*k<=cw*1.004)||1;k=Math.min(k,cw/w(n,SPMIN));}
+  return{n,k,sp:Math.max(SPMIN,Math.min(SPMAX,((cw/k-LM)/n-p)/16)),set};}
+const NBARS=[1,2,4,6,8];
 const EVEN=[16,14,12,10,8,6,4,2];/* bars in a line: the most that fit */
-let NSRAF=0;function setNsize(v){const k=SHAPE||"phone";if(v==null)delete NSIZE[k];else NSIZE[k]=v;try{localStorage.setItem("bs_nsize",JSON.stringify(NSIZE));}catch{}
+let NSRAF=0;function setNsize(v){const k=SHAPE||"phone";if(v==null)delete NSIZE[k];else NSIZE[k]=v;try{localStorage.setItem("bs_nbars",JSON.stringify(NSIZE));}catch{}
   cancelAnimationFrame(NSRAF);NSRAF=requestAnimationFrame(()=>{const b=$("#pdStaff"),r=b.scrollTop/(b.scrollHeight||1);drawLines();b.scrollTop=r*b.scrollHeight;});}
-$("#nsize").addEventListener("input",e=>setNsize(+e.target.value));$("#nsizeReset").addEventListener("click",()=>setNsize(null));
+$("#nsize").addEventListener("input",e=>setNsize(NBARS[+e.target.value]));$("#nsizeReset").addEventListener("click",()=>setNsize(null));
 $("#lsize").addEventListener("input",e=>setLsize(+e.target.value));$("#lsizeReset").addEventListener("click",()=>setLsize(0));
 /* lines of a few bars, starting again at each pattern; every line the same scale. The selected part comes first, then the rest of the song, faded */
 function drawLines(){const box=$("#pdStaff"),cw=box.clientWidth-10;if(!PSEL||cw<=0)return;PW=box.clientWidth;box.textContent="";PLINES=[];PCUR=null;
   const L=PLVL,F=VOC?vocFit(cw):noteFit(cw,L),n=F.n;
   if(VOC){$("#lsize").value=F.set;$("#lsizeVal").textContent=`${F.set>0?"+":""}${F.set}% · ${n} bar${n>1?"s":""}`;$("#lsizeReset").disabled=!F.set;}else{
-  $("#nsize").value=F.set??F.pct;$("#nsizeVal").textContent=`${(F.set??F.pct)>0?"+":""}${F.set??F.pct}% · ${n} bar${n>1?"s":""}`;$("#nsizeReset").disabled=F.set==null;}
+  $("#nsize").value=NBARS.indexOf(n);$("#nsize").setAttribute("aria-valuetext",`${n} bars in a line`);$("#nsizeVal").textContent=`${n} bar${n>1?"s":""} a line`;$("#nsizeReset").disabled=F.set==null;}
   if(VOC&&!PIECES.length)box.append(el("div",{class:"nolyr"},"This song has no timed lyrics yet, so only the chords are shown."));
   SPX=F.sp;try{for(const t of groups()){if(t.a<PSEL.a)continue;
     for(let a=t.a;a<=t.b;a+=n){const b=Math.min(t.b,a+n-1),line=el("div",{class:"pline"}),sp=markAttn(span(a,b,Array.from({length:b-a+1},(_,k)=>lvBar(t,L,a+k))),L);box.append(line);
