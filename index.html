@@ -290,7 +290,7 @@
   .song-action-row{display:flex;gap:8px;margin-bottom:10px}
   .song-action-btn{flex:1;padding:11px 0;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-family:var(--display);font-weight:600;font-size:13.5px;color:var(--text);cursor:pointer;text-align:center;transition:background .15s}
   .song-action-btn:active{background:var(--surface-3)}
-  .live-banner{display:flex;align-items:center;gap:10px;margin:6px 0 10px;padding:8px 10px 8px 14px;border:1.5px solid var(--drums);border-radius:12px;background:rgba(242,84,91,.12);font-size:14px}
+  .live-banner{display:flex;align-items:center;gap:10px;margin:4px 18px 8px;padding:8px 10px 8px 14px;border:1.5px solid var(--drums);border-radius:12px;background:rgba(242,84,91,.12);font-size:14px}
   .live-banner .live-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .live-banner .btn{flex:none;width:auto;margin:0;padding:8px 18px}
   .song-icon-btn.bs-btn{color:var(--bass);padding:6px;border:1px solid var(--bass);border-radius:999px}
@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.348';
+const VERSION='0.349';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,7 +511,7 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
-  '0.348':[
+  '0.349':[
     'Rehearsal live: in the school page (🎓) tap ◉ Live, and everyone who joins sees the notes, chords or lyrics move together while you play. No sound, no scrolling by hand.',
     'One person leads: picks the song and part, starts with a count of four, and taps NOW on a first beat to keep the screens with the band.',
     'When a rehearsal is live, a Join button shows here at the top.',

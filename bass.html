@@ -378,7 +378,7 @@ function bsLive(board,state,song,user){const fs=firebase.firestore(),ref=fs.coll
 function bsLiveLocal(Q,local,D){const band=Q.get("band");if(!band)return null;const K="livetest_"+band,skew=+Q.get("skew")||0,lag=+Q.get("lag")||0,DN=Date.now.bind(Date);if(skew)Date.now=()=>DN()+skew;
   const read=()=>{try{return JSON.parse(localStorage.getItem(K));}catch{return null;}},subs=[],wait=ms=>new Promise(r=>setTimeout(r,ms));addEventListener("storage",e=>{if(e.key===K)setTimeout(()=>subs.forEach(f=>f(read())),lag);});
   return{cid:Q.get("cid")||bsCid(),name:Q.get("name")||"Test",song:local,title:D.title,songs:(Q.get("songs")||local).split(",").map(s=>({id:s,title:s.split("/")[0]})),join:Q.get("live")==="1",url:id=>bsUrl("local",id),
-    watch(cb){subs.push(cb);setTimeout(()=>cb(read()),lag);},async set(d){localStorage.setItem(K,JSON.stringify(d));},async beat(t){const d=read();if(d)localStorage.setItem(K,JSON.stringify({...d,seen:t}));},async peek(){await wait(lag);return read();},
+    watch(cb){subs.push(cb);setTimeout(()=>cb(read()),lag);},async set(d){localStorage.setItem(K,JSON.stringify(d));subs.forEach(f=>f(read()));/* like Firestore, the writer hears it too */},async beat(t){const d=read();if(d)localStorage.setItem(K,JSON.stringify({...d,seen:t}));},async peek(){await wait(lag);return read();},
     async clock(){const a=Date.now();await wait(lag);const s=DN();await wait(lag);const b=Date.now();return{off:s-(a+b)/2,rtt:b-a};}};}
 async function loadSong(){const Q=new URLSearchParams(location.search),local=Q.get("local");
   if(local&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
@@ -1278,9 +1278,11 @@ const Live=(()=>{const N=D._live;if(!N)return{tap(){}};
   function sure(b,fn){if(b.dataset.ask){clearTimeout(+b.dataset.ask);delete b.dataset.ask;b.textContent=b._t;fn();return;}b._t=b.textContent;b.textContent="Tap again";b.dataset.ask=setTimeout(()=>{delete b.dataset.ask;b.textContent=b._t;},2500);}
 
   /* ---- the leader ---- */
+  let sent=null;/* the last change on its way: leave the page only once it's delivered (or after 4 s) */
+  const then=(u,ms)=>Promise.race([Promise.resolve(sent).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]).then(()=>setTimeout(()=>location.replace(u),ms));
   const say=t=>{err=t;show();};
   const writing=p=>p.then(()=>{if(err)say("");}).catch(e=>say(e&&e.code==="permission-denied"?"Your account can't lead (view only).":"No connection: the others don't see this yet."));
-  function commit(ch){doc={...doc,...ch,seen:now()};writing(N.set(doc));onDoc();}
+  function commit(ch){if(leaving)return;doc={...doc,...ch,seen:now()};sent=N.set(doc);writing(sent);onDoc();}
   const fresh0=()=>({on:true,lead:CID,name:N.name,song:N.song,title:N.title,st:"ready",u:FIRST,at:0,from:FIRST,bpm:clampBpm(+lsGet("livebpm",0)||BPM),loop:null});
   async function start(){go.disabled=true;if(await clock()){/* someone may have started a moment ago: ask the server, not what this device has heard */
       let d=null;try{d=await N.peek();}catch(e){if(e&&e.code=="permission-denied")err="This account can't join.";go.disabled=false;alertGo();return;}
@@ -1325,11 +1327,11 @@ const Live=(()=>{const N=D._live;if(!N)return{tap(){}};
   function enter(){if(LIVE)return;Player.stop();LIVE=true;follow=true;history.replaceState(null,"",setUrl(true));document.body.classList.add("live");bar.hidden=false;
     const keep=lsGet("psel",null);selPart({kind:"sec",sec:TL[0].sec});lsSet("psel",keep);/* every line of the song, and the part chosen for practice stays */
     setTimeout(()=>{drawLines();Wake.on();});if(off==null)clock();onDoc();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);}
-  function leave(){if(leaving)return;leaving=true;setTimeout(()=>location.replace(setUrl(false)),250);}
-  function onDoc(){if(!LIVE){show();return;}
+  function leave(){if(leaving)return;leaving=true;then(setUrl(false),150);}
+  function onDoc(){if(leaving)return;/* already on the way to another song or out */if(!LIVE){show();return;}
     if(doc&&!doc.on){info.textContent="The rehearsal has ended.";leave();return;}
     if(doc&&doc.song!==N.song&&!leaving){const s=N.songs.find(x=>x.id===doc.song);
-      if(s){leaving=true;if(sessionStorage.getItem("sc_bs_return"))sessionStorage.setItem("sc_bs_return",s.id);setTimeout(()=>location.replace(N.url(s.id)),doc.lead===CID?250:0);return;}}
+      if(s){leaving=true;if(sessionStorage.getItem("sc_bs_return"))sessionStorage.setItem("sc_bs_return",s.id);then(N.url(s.id),0);return;}}
     /* the song was just chosen: this device (the leader's) knows its tempo */
     if(lead()&&!doc.bpm){commit({u:FIRST,from:FIRST,bpm:fresh0().bpm});return;}
     if(!lead())armed=null;show();}
