@@ -271,7 +271,7 @@ body:not(.livelead) .lvlead{display:none}.lvlead .btn,.lvlead select{min-height:
     <label class="ctl" for="tempo">Tempo <input id="tempo" type="range" min="60" max="120" step="5" value="100"><span id="tempoVal" class="mono">100%</span></label>
     <label class="ctl" for="chd"><input id="chd" type="checkbox"> Backing chords</label>
     <label class="ctl" for="clk"><input id="clk" type="checkbox"> Click</label>
-    <label class="ctl bassonly nodrum" for="oct"><input id="oct" type="checkbox"> Small speakers (+1 octave)</label>
+    <label class="ctl" for="oct" title="Makes the bass heard on a phone or tablet speaker. Switch off with headphones or real speakers"><input id="oct" type="checkbox"> Small speakers (hear the bass)</label>
     <div class="ctl" id="splitCtl" hidden><label for="split" style="white-space:nowrap">Song map</label> <input id="split" type="range" min="10" max="65" step="1" aria-label="Song map size, the notes get the rest"><span id="splitVal" class="mono"></span><button class="btn sm" id="splitReset" title="Back to the usual size">Reset</button></div>
     <div class="ctl bassonly" id="nsizeCtl"><label for="nsize" style="white-space:nowrap">Notes size</label> <input id="nsize" type="range" min="-50" max="50" step="5" aria-label="Notes size, smaller fits more bars"><span id="nsizeVal" class="mono"></span><button class="btn sm" id="nsizeReset" title="The size that fits 4 bars in a line, when that is still readable">Reset</button></div>
     <div class="ctl voconly" id="lsizeCtl"><label for="lsize" style="white-space:nowrap">Lyrics size</label> <input id="lsize" type="range" min="-30" max="30" step="5" aria-label="Lyrics size, smaller fits more bars in a line"><span id="lsizeVal" class="mono"></span><button class="btn sm" id="lsizeReset" title="Back to the usual size">Reset</button></div>
@@ -589,6 +589,8 @@ function lsGet(k,d){try{const v=localStorage.getItem(lsKey(k));return v==null?d:
 function lsSet(k,v){try{localStorage.setItem(lsKey(k),JSON.stringify(v));}catch{}}
 const S=Object.assign({hl:true,rate:1,octave:0,click:false,chords:true,labels:"chord",tab:true,view:"bars"},lsGet("settings",{}));
 S.tab=false;/* no tab under the notes: not used */
+/* one choice per device, not per song; until it's made, on for phones and tablets */
+let SMALL=(()=>{try{const v=localStorage.getItem("bs_small");if(v!=null)return v==="1";}catch{}return matchMedia("(pointer:coarse)").matches;})();S.octave=SMALL?12:0;
 const saveS=()=>lsSet("settings",S);
 
 /* ============ screen on while playing (hands-free practice) ============ */
@@ -1018,19 +1020,25 @@ const myStem=()=>VOC?"vocals":DRUM?"drums":"bass",myLevel=()=>VOC?VOX:BASS;
 let MIXCTX=null;const mixCtx=()=>{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!MIXCTX)MIXCTX=new AC();if(MIXCTX.state!=="running")MIXCTX.resume().catch(()=>{});return MIXCTX;};
 async function loadRec(src){const res=await fetch(src);if(!res.ok)throw new Error("load");const a=new Audio(URL.createObjectURL(await res.blob()));/* the whole file in memory, so any bar can be jumped to */
   if(a.readyState<1)await new Promise((ok,no)=>{a.addEventListener("loadedmetadata",ok,{once:true});a.addEventListener("error",()=>no(new Error("load")),{once:true});});return a;}
+/* small speakers: a phone or tablet hardly plays anything below 250 Hz, where most of the bass is. The ear hears a low note from its overtones alone, so they are
+   made here: even the level out, bend the wave hard, keep only what a small speaker can play. Returns the node to connect on */
+function smallFx(ctx,src){const N=(t,f,q)=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;return b;},G=v=>{const g=ctx.createGain();g.gain.value=v;return g;};
+  const cmp=ctx.createDynamicsCompressor();cmp.threshold.value=-30;cmp.knee.value=6;cmp.ratio.value=8;cmp.attack.value=.004;cmp.release.value=.12;
+  const sh=ctx.createWaveShaper(),c=new Float32Array(4097);for(let i=0;i<4097;i++){const x=i/2048-1;c[i]=Math.tanh(9*x+.9)-Math.tanh(.9);}sh.curve=c;sh.oversample="4x";
+  let n=src;for(const k of[N("lowpass",300,.7),cmp,sh,N("highpass",220,.7),N("highpass",220,.7),N("lowpass",1400,.7),N("lowpass",2600,.7),G(.25)]){n.connect(k);n=k;}return n;}
 /* the stems as one player (the same few things the Player uses from an <audio>): one stem leads, the others follow it */
 async function makeMix(stems){const lead=stems.find(s=>s.cat!=="bass")||stems[0];
   let cors=false;try{const c=new AbortController(),r=await fetch(lead.url,{signal:c.signal});cors=r.ok;c.abort();}catch{}
   const ctx=cors?mixCtx():null;/* without CORS the page can't route the sound, so it falls back to each stem's own volume */
   /* everything goes out through a limiter, so a part can really be turned up past the recording without distortion */
   let out=null;if(ctx){out=ctx.createGain();out.gain.value=.85;const lim=ctx.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;out.connect(lim).connect(ctx.destination);}
-  const ch=stems.map(s=>{const a=new Audio();if(ctx)a.crossOrigin="anonymous";a.preload="auto";a.src=s.url;let g=null;
-    if(ctx){g=ctx.createGain();ctx.createMediaElementSource(a).connect(g).connect(out);}return{a,g,s};});
+  const ch=stems.map(s=>{const a=new Audio();if(ctx)a.crossOrigin="anonymous";a.preload="auto";a.src=s.url;let g=null,x=null;
+    if(ctx){g=ctx.createGain();const n=ctx.createMediaElementSource(a);n.connect(g).connect(out);if(s.cat==="bass"){x=ctx.createGain();smallFx(ctx,n).connect(x).connect(g);}}return{a,g,x,s};});
   const M=ch.find(c=>c.s===lead);let want=false,going=false,hold=0,iv=0;
   /* the own part at its level, the others as set in Soundcheck (80 there = as recorded). 150% is twice the signal (+6 dB): half as much again (+3.5 dB) is hard
      to hear in a full mix. S = solo: only the own part, as recorded. Without the audio context a volume can't go past full, so there all are scaled down instead */
   const levels=()=>{const lv=myLevel(),raw=ch.map(c=>c.s.cat===myStem()?(lv==="S"?1:lv>100?2:lv/100):lv==="S"||c.s.mut?0:c.s.vol/80),k=ctx?1:1/Math.max(1,...raw);
-    ch.forEach((c,i)=>{const v=raw[i]*k;if(c.g)c.g.gain.value=v;else c.a.volume=Math.max(0,Math.min(1,v));});};
+    ch.forEach((c,i)=>{const v=raw[i]*k;if(c.x)c.x.gain.value=SMALL?1:0;if(c.g)c.g.gain.value=v;else c.a.volume=Math.max(0,Math.min(1,v));});};
   const when=(c,ev,test)=>test()?Promise.resolve():new Promise((ok,no)=>{const f=()=>{off();ok();},e=()=>{off();no(new Error("load"));},off=()=>{c.a.removeEventListener(ev,f);c.a.removeEventListener("error",e);};c.a.addEventListener(ev,f);c.a.addEventListener("error",e);});
   await Promise.all(ch.map(c=>when(c,"loadedmetadata",()=>c.a.readyState>=1)));levels();
   /* start together: stop all, line them up, wait until every stem can play, then go */
@@ -1179,7 +1187,7 @@ $("#tick").addEventListener("change",e=>{const k=L.mod+":"+L.lvl;if(e.target.che
 $("#tempo").value=Math.round(S.rate*100);$("#tempoVal").textContent=$("#tempo").value+"%";$("#oct").checked=S.octave===12;$("#clk").checked=S.click;$("#chd").checked=S.chords;$("#showTab").checked=S.tab;
 $("#tempo").addEventListener("input",e=>{S.rate=e.target.value/100;$("#tempoVal").textContent=e.target.value+"%";saveS();});
 $("#tempo").addEventListener("change",()=>Snd.stop());
-$("#oct").addEventListener("change",e=>{S.octave=e.target.checked?12:0;saveS();});
+$("#oct").addEventListener("change",e=>{SMALL=e.target.checked;S.octave=SMALL?12:0;try{localStorage.setItem("bs_small",SMALL?"1":"0");}catch{}saveS();Player.showLevel();});
 $("#clk").addEventListener("change",e=>{S.click=e.target.checked;saveS();});
 $("#chd").addEventListener("change",e=>{S.chords=e.target.checked;saveS();Snd.setChords();});
 $("#showTab").addEventListener("change",e=>{S.tab=e.target.checked;saveS();renderLearn();});

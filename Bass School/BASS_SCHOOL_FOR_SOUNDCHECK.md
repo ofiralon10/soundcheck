@@ -34,6 +34,8 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   both exist (same as before). Not signed in / no lesson → a plain message.
 - **Parts only (v0.347)**: `PARTS_ONLY=true` in the engine source hides the tab labels and the button into Learn, and `showTab` always opens Parts.
   Chords, Learn and Song are still there; set it to `false` and rebuild to bring them back.
+- **Small speakers (v0.351)**: phone and tablet speakers play almost nothing under 250 Hz, so the bass stem was silent there, even in solo. `smallFx` adds its overtones
+  (inside `makeMix`, before the level gain, so level and solo still apply). ⚙ switch, per device (`localStorage bs_small`), on by default for touch screens; it also raises the guide bass an octave.
 - **Rehearsal live (v0.348)**: `tools/soundcheck/live.js` + `live.css`, put at the end of `boot()` by `build.js`; `LIVE=true` in the engine switches off its own
   page turns, fading and tap-to-play. Entering hides the map and the players and draws the whole song; leaving reloads the page without `live=1`. A song change by
   the leader reloads every screen on the new song. The scroll is continuous (`frame()`), a wheel or finger scroll detaches until "Back to live".
