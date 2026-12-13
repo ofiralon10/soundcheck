@@ -164,7 +164,7 @@ input.hlsw:checked{background:#E8B800}input.hlsw:checked::after{left:16px}
 /* what comes after (and before) the selected part: shown, but faded */
 .pline{transition:opacity .25s}.pline.far{opacity:.5}
 /* who is practising: the vocalist has the Parts and Chords steps, and none of the bass controls */
-body.singer .gear{margin-left:auto}body.singer header h1{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.partsonly .tabs,body.partsonly #pdLearn{display:none!important}body.singer .gear,body.partsonly .gear{margin-left:auto}body.singer header h1,body.partsonly header h1{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 body.singer #who,body.singer .tabs,body.voc .bassonly,body:not(.voc) .voconly,body.drum .nodrum{display:none!important}
 /* the vocalist's map: whole song parts, each kind in its own colour, no patterns */
 :root{--s0:#5E6880;--so0:#FFFFFF;--s1:#2F6FB5;--so1:#FFFFFF;--s2:#C9472A;--so2:#FFFFFF;--s3:#E2A90F;--so3:#241B00;--s4:#0F7D57;--so4:#FFFFFF;--s5:#8A4FA3;--so5:#FFFFFF;--s6:#0B7F8C;--so6:#FFFFFF;--s7:#A33B6B;--so7:#FFFFFF;--empty:#CCCCCC}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s0:#A9B3CC;--so0:#0A0E1C;--s1:#6BA8E8;--so1:#0A0E1C;--s2:#F27D58;--so2:#0A0E1C;--s3:#F2C230;--so3:#0A0E1C;--s4:#3FC292;--so4:#0A0E1C;--s5:#C08BDB;--so5:#0A0E1C;--s6:#4FC6D3;--so6:#0A0E1C;--s7:#EE8DB6;--so7:#0A0E1C;--empty:#3A4262}}:root[data-theme="dark"]{--s0:#A9B3CC;--so0:#0A0E1C;--s1:#6BA8E8;--so1:#0A0E1C;--s2:#F27D58;--so2:#0A0E1C;--s3:#F2C230;--so3:#0A0E1C;--s4:#3FC292;--so4:#0A0E1C;--s5:#C08BDB;--so5:#0A0E1C;--s6:#4FC6D3;--so6:#0A0E1C;--s7:#EE8DB6;--so7:#0A0E1C;--empty:#3A4262}
@@ -1085,9 +1085,11 @@ function showChords(){$("#chordPick").replaceChildren(...Object.entries(MODS).ma
   document.querySelectorAll("#chordRows .crow").forEach(r=>r.hidden=r.dataset.id!==L.mod);seeSel($("#chordPick"));seeSel($("#picker"));}
 /* tabs: one step on screen at a time */
 const TABS=["parts","chords","learn","song"];
+const PARTS_ONLY=true;/* for now only Parts is used: no tab labels, no button into Learn. Set to false to bring Chords, Learn and Song back */
+document.body.classList.toggle("partsonly",PARTS_ONLY);
 /* a setting changed on another tab: redraw Learn now, or when it is next opened */
 let LOLD=false;const learnAgain=()=>{if($("#learn").hidden)LOLD=true;else renderLearn();};
-function showTab(t){if(!TABS.includes(t)||DRUM&&t==="chords"||SINGER||VOC&&(t==="learn"||t==="song"))t="parts";Snd.stop();Player.stop();if(t==="parts")setTimeout(drawLines);for(const id of TABS)$("#"+id).hidden=id!==t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));lsSet("tab",t);seeSel($("#chordPick"));seeSel($("#picker"));if(t==="learn"&&LOLD){LOLD=false;renderLearn();}}
+function showTab(t){if(PARTS_ONLY||!TABS.includes(t)||DRUM&&t==="chords"||SINGER||VOC&&(t==="learn"||t==="song"))t="parts";Snd.stop();Player.stop();if(t==="parts")setTimeout(drawLines);for(const id of TABS)$("#"+id).hidden=id!==t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));lsSet("tab",t);seeSel($("#chordPick"));seeSel($("#picker"));if(t==="learn"&&LOLD){LOLD=false;renderLearn();}}
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.t)));
 /* bass or vocalist: the same song, map and player; only the lines and the bass controls change */
 {const w=$("#who");if(typeof BS_WHOS==="object")for(const o of[...w.options]){if(BS_WHOS.includes(o.value))o.hidden=false;else o.remove();}

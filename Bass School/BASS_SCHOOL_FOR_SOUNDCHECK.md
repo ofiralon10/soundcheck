@@ -32,6 +32,8 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   **original recording** = a non-stem audio file of the song whose name equals `audio.file` exactly (case-insensitive),
   e.g. `Yaldei Hayareach original.mp3`, also uploaded with + Add in the Bass section. Stems win over the recording when
   both exist (same as before). Not signed in / no lesson → a plain message.
+- **Parts only (v0.347)**: `PARTS_ONLY=true` in the engine source hides the tab labels and the button into Learn, and `showTab` always opens Parts.
+  Chords, Learn and Song are still there; set it to `false` and rebuild to bring them back.
 - **Sizes (⚙ menu, remembered per device and screen shape)**: *Song map* (`bs_split`, 10–65 % of the Parts tab) and *Notes size*
   (`bs_nsize`, −50…+50 %). Until it is set, the notes take the size that puts 4 bars in a line if that stays readable; a line
   holds 4, 2 or 1 bars and the note spacing stretches to fill it (`noteFit`). When the names do not all fit in the map it turns *mini*

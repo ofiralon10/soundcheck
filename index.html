@@ -468,7 +468,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.346';
+const VERSION='0.347';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -508,6 +508,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.347':[
+    'School page: the Parts / Chords / Learn / Song labels are hidden for now; it always opens on Parts.',
+  ],
   '0.346':[
     'Drummers: the 🎓 button on a song now opens straight on the drum notes, with nothing to choose. Songs without drum notes still open the lyrics.',
   ],
