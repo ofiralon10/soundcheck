@@ -260,6 +260,8 @@ body:not(.livelead) .lvlead{display:none}.lvlead .btn,.lvlead select{min-height:
 @media (max-width:759px){.lvlead{flex-wrap:wrap}#lvSong,#lvPart{flex:1 1 40%;max-width:none}.lvlead .btn{padding-inline:10px}#lvNow{flex:1 1 100%;min-height:60px!important}.lvstat .btn{padding-inline:8px;font-size:.85rem}}
 @media (max-height:520px){#liveBar{padding-block:3px;gap:3px}.lvlead .btn,.lvlead select{min-height:40px}.lvstat .btn{min-height:30px;padding-block:2px}}
 #lvEar{display:flex;align-items:center;gap:8px;font-size:.92rem;min-height:1.5em}#lvEar[hidden]{display:none}#lvEar i{flex:none;width:46px;height:9px;border-radius:5px;background:linear-gradient(90deg,currentColor calc(var(--l,.1)*100%),var(--surface-2) 0)}#lvEar.good i{color:#2E9E5B}#lvEar.bad i{color:var(--bad)}#lvListen[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* the lit bar shows the place; no moving line */
+body.live #pdStaff .phl{display:none}
 </style><style id="bsTheme"></style></head><body class="bsload"><div id="bsMsg">Loading…</div>
 <header>
   <a class="btn sm scback" id="scBack" href="#" hidden title="Back to Soundcheck" aria-label="Back to Soundcheck">‹ <span class="scl">Soundcheck</span><span class="scs">Back</span></a>
@@ -667,7 +669,7 @@ function renderRoll(box,sp,mod,same,onNote){box.textContent="";fingering(sp.note
     if(n.fall)mk("path",{d:`M${x+w},${y+5} q8,1 12,14`},`fill:none;stroke:var(--ink);stroke-width:1.6;opacity:${dim};pointer-events:none`);
     if(!n.silent)mk("text",{x,y:y-2},mono+`font-size:10px;font-weight:600;fill:var(--ink);opacity:${dim};pointer-events:none`,labelOf(n));});
   if(S.tab)drawTab(mk,sp,n=>n.s*PX+2,rh+10,W,same);
-  const ph=mk("line",{x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
+  const ph=mk("line",{class:"phl",x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
   if(onNote)svg.addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)onNote(+i);});
   box.append(svg);return{ph,box,xOf:u=>u*PX+2};}
 /* big red chord names; one that would run into the next gets smaller */
@@ -771,7 +773,7 @@ function renderStaff(box,sp,mod,same,onNote){const SP=SPX;/* kept for this line:
   /* the first word of the line's first bar, under the clef */
   if(word){const w=wordW(word,16),room=LM+PAD-12;mk("text",{x:2,y:ly,"text-anchor":RTL?"end":"start",direction:RTL?"rtl":"ltr"},`font-family:${LFONT};font-size:${(16*Math.min(1,room/w)).toFixed(1)}px;font-weight:600;fill:var(--ink)`,word);}
   if(S.tab)drawTab(mk,sp,n=>xOf(n.s)+4,rh+10,W,same);
-  const ph=mk("line",{x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
+  const ph=mk("line",{class:"phl",x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
   if(onNote)svg.addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)onNote(+i);});
   box.append(svg);return{ph,box,xOf,end:barX(nb),y0:base-32*Z,y1:base};}
 /* ============ the drummer's line: one voice, stems up, strokes hit together on one stem ============
@@ -813,7 +815,7 @@ function renderDrums(box,sp,mod,same,onNote){const SP=SPX,nb=sp.starts.length,it
   chordNames(mk,sp,u=>xOf(u)+4,W,20);/* a row of its own above the beams (CHH) */
   svg.append(gr);
   if(word)mk("text",{x:2,y:H-5,"text-anchor":RTL?"end":"start",direction:RTL?"rtl":"ltr"},`font-family:${LFONT};font-size:${(16*Math.min(1,(LM+PAD-6)/wordW(word,16))).toFixed(1)}px;font-weight:600;fill:var(--ink)`,word);/* the first word of the line's first bar */
-  const ph=mk("line",{x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
+  const ph=mk("line",{class:"phl",x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
   if(onNote)svg.addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)onNote(+i);});
   box.append(svg);return{ph,box,xOf,end:barX(nb),y0:base-32*Z,y1:base};}
 const drawStaff=(...a)=>DRUM?renderDrums(...a):renderStaff(...a);
@@ -852,7 +854,7 @@ function renderVoc(box,sp,mod,f){box.textContent="";const nb=sp.starts.length,fs
     if(q.more)dash(x+w+g,ps[i+1]?ps[i+1][1]-g:barX(nb));if(q.cont&&!i){dash(barX(0)+3,x-g);const h=PIECES[PIECES.indexOf(q)-1].t,k2=Math.min(1,fs*1.9/wordW(h,fs));/* where this word began, in grey */
       mk("text",{transform:`translate(${X(VM-3-wordW(h,fs)*k2).toFixed(2)} ${ly})`+(k2<1?` scale(${k2.toFixed(3)} 1)`:""),class:"ly",direction:RTL?"rtl":"ltr","text-anchor":"start"},`font-family:${LFONT};font-size:${fs.toFixed(1)}px;fill:var(--muted);opacity:.75`,h);}});
   for(const[k,v]of Object.entries({width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Bars ${sp.a} to ${sp.b}: `+ps.map(q=>q[4]).join(" ")}))svg.setAttribute(k,v);
-  const ph=mk("line",{x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");box.append(svg);return{ph,box,rtl:RTL,xOf:u=>X(xT(u))};}
+  const ph=mk("line",{class:"phl",x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");box.append(svg);return{ph,box,rtl:RTL,xOf:u=>X(xT(u))};}
 /* the biggest letters that still leave the words their room: at n bars a line, does (nearly) every word keep its width? */
 const vocOk=(n,sp,fs,loose)=>{const ks=[];for(const t of SECS)for(let a=t.a;a<=t.b;a+=n)for(const p of vocPlace(a,Math.min(t.b,a+n-1),{sp,fs}))ks.push(p[2]);ks.sort((x,y)=>x-y);return!ks.length||ks[0]>=(loose?.55:.5)&&(loose?ks[Math.floor(ks.length*.15)]>=.65:ks[Math.floor(ks.length*.06)]>=.8);};
 const VFIT=new Map(),LSIZE=(()=>{try{return JSON.parse(localStorage.getItem("bs_lsize"))||{};}catch{return{};}})();/* -30…+30 %, remembered on this device per screen shape */
