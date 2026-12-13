@@ -701,7 +701,7 @@ function drawTab(mk,sp,xN,ty,W,same){const mono="font-family:var(--f-mono);";for
 const labelOf=n=>S.labels==="none"?"":S.labels==="deg"?degOf(n):S.labels==="chord"?n.tone:pretty(n.name);
 
 /* ============ staff: the same notes in standard notation (bass clef, written pitch, in the song's key) ============ */
-let SPX=20;const LM=DRUM?56:KEYS.some(k=>k.sharps+k.flats>1)?98:76,PAD=20,ACCP=14,Z=1.3,LET="CDEFGAB";
+let SPX=20;const LM=DRUM?58:KEYS.some(k=>k.sharps+k.flats>1)?105:83,PAD=20,ACCP=14,Z=1.3,LET="CDEFGAB";
 function spell(name,m){const L=name[0],alt=name[1]==="b"?-1:name[1]==="#"?1:0,oct=Math.round((m-PC[L]-alt)/12)-1;return{L,alt,step:oct*7+LET.indexOf(L)};}
 const VALS=[16,12,8,6,4,3,2,1];
 function fits(p,v,rest){const r=p%4;if(v===1)return true;if(v===2)return r+2<=4;if(v===3)return!rest&&r+3<=4;if(v===4)return r===0;if(v===6)return!rest&&p%8===0;if(v===8)return p%8===0;if(v===12)return!rest&&p===0;return p===0;}
@@ -735,7 +735,7 @@ function renderStaff(box,sp,mod,same,onNote){const SP=SPX;/* kept for this line:
   /* staff, clef, key signature, bar lines */
   for(let s=0;s<5;s++)ms("line",{x1:0,x2:W/Z,y1:-s*8,y2:-s*8},"stroke:var(--grid-bar);stroke-width:1");
   /* the part's colour, left of the clef: which pattern this line belongs to */
-  const blk=blkAt(sp.a),cl=mkIn(gr,"g",{transform:"translate(9 0)"});mkIn(ms("rect",{x:0,y:-32.5,width:8,height:33,rx:1.5},`fill:${colorOf(mod)}`),"title",{},null,blk?fullName(blk):"");
+  const blk=blkAt(sp.a),cl=mkIn(gr,"g",{transform:"translate(14.6 0)"});mkIn(ms("rect",{x:0,y:-32.5,width:13.6,height:33,rx:1.5},`fill:${colorOf(mod)}`),"title",{},null,blk?fullName(blk):"");
   mkIn(cl,"path",{d:"M10,-24 C10,-35 27,-35 27,-22 C27,-10 17,-2 5,4"},`fill:none;stroke:${ink};stroke-width:2.6;stroke-linecap:round`);mkIn(cl,"circle",{cx:10.5,cy:-24,r:3.4},`fill:${ink}`);
   mkIn(cl,"circle",{cx:32,cy:-28,r:1.7},`fill:${ink}`);mkIn(cl,"circle",{cx:32,cy:-20,r:1.7},`fill:${ink}`);
   [...KS].forEach((L,k)=>mkIn(cl,"text",{x:37+k*7,y:yOf((KEY.flats?[20,23,19,22,18,21,17]:[24,21,25,22,19,23,20])[k])+5},`font-family:serif;font-size:15px;fill:${ink}`,KEY.flats?"♭":"♯"));
@@ -807,8 +807,8 @@ function renderDrums(box,sp,mod,same,onNote){const SP=SPX,nb=sp.starts.length,it
   const svg=document.createElementNS(NS,"svg"),gr=document.createElementNS(NS,"g"),mkIn=(par,t,a,css,txt)=>{const e=document.createElementNS(NS,t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;par.append(e);return e;},
     mk=(t,a,css,txt)=>mkIn(svg,t,a,css,txt),ms=(t,a,css,txt)=>mkIn(gr,t,a,css,txt),ink="var(--ink)",W=barX(nb)+10,BY=-64;
   for(let s=0;s<5;s++)ms("line",{x1:0,x2:W/Z,y1:-s*8,y2:-s*8},"stroke:var(--grid-bar);stroke-width:1");
-  const blk=blkAt(sp.a);mkIn(ms("rect",{x:0,y:-32.5,width:8,height:33,rx:1.5},`fill:${colorOf(mod)}`),"title",{},null,blk?fullName(blk):"");
-  for(const x of[18,25])ms("rect",{x,y:-24,width:4,height:16},`fill:${ink}`);/* the drum clef */
+  const blk=blkAt(sp.a);mkIn(ms("rect",{x:0,y:-32.5,width:13.6,height:33,rx:1.5},`fill:${colorOf(mod)}`),"title",{},null,blk?fullName(blk):"");
+  for(const x of[21,28])ms("rect",{x,y:-24,width:4,height:16},`fill:${ink}`);/* the drum clef */
   for(let i=0;i<=nb;i++)ms("line",{x1:barX(i)/Z,x2:barX(i)/Z,y1:-32,y2:0},`stroke:${ink};stroke-width:${i===nb?2:1.2}`);
   for(const o of items){const x=xi(o.u)+4,dot=o.v===3||o.v===6||o.v===12;o.cx=xi(o.u)+7;
     if(o.rest){const s=`fill:${ink}`;if(o.whole){const i=sp.starts.indexOf(o.u);ms("rect",{x:(barX(i)+barX(i+1))/2/Z-6,y:-24,width:12,height:4.5},s);}
@@ -843,7 +843,7 @@ const drawStaff=(...a)=>DRUM?renderDrums(...a):renderStaff(...a);
 const LFONT='"Source Sans 3",Heebo,system-ui,sans-serif',WW=new Map();
 function wordW(t,fs){if(!t)return 0;let w=WW.get(t);if(w==null){CHM.font="700 40px "+LFONT;w=CHM.measureText(t).width/40;WW.set(t,w);}return w*fs;}
 /* VM: the room before the first bar line, for the colour and for the beginning of a word that was cut by the end of the line before */
-const VPAD=20,vmOf=fs=>14+(PIECES.some(q=>q.cont)?fs*2:0),vocW=(n,f)=>vmOf(f.fs)+n*(16*f.sp+VPAD)+6;
+const VPAD=20,vmOf=fs=>19.6+(PIECES.some(q=>q.cont)?fs*2:0),vocW=(n,f)=>vmOf(f.fs)+n*(16*f.sp+VPAD)+6;
 /* where every piece of the line goes, measured from the line's start: [piece, x, squeeze, drawn width]. The anchor is never moved by a
    crowded word: the word is made narrower instead; only a run-up too short for its letters may start a little earlier */
 function vocPlace(a,b,f){const{sp,fs}=f,VM=vmOf(fs),S0=START[a],line=PIECES.filter(q=>q.bar>=a&&q.bar<=b),bx=k=>VM+(START[k]-S0)*sp+(k-a)*VPAD,xOf=q=>VM+(q.u-S0)*sp+(q.bar-a+1)*VPAD,sc=fs*.26,out=[];let end=0;
@@ -859,7 +859,7 @@ function vocPlace(a,b,f){const{sp,fs}=f,VM=vmOf(fs),S0=START[a],line=PIECES.filt
 function renderVoc(box,sp,mod,f){box.textContent="";const nb=sp.starts.length,fs=f.fs,VM=vmOf(fs),W=vocW(f.n,f),X=RTL?x=>W-x:x=>x,xT=u=>VM+u*f.sp+sp.starts.reduce((a,s)=>s<=u+1e-6?a+VPAD:a,0),barX=i=>VM+(i<nb?sp.starts[i]:sp.total)*f.sp+i*VPAD;
   const svg=document.createElementNS(NS,"svg"),mk=(t,a,css,txt)=>{const e=document.createElementNS(NS,t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);e.style.cssText=css;if(txt!=null)e.textContent=txt;svg.append(e);return e;};
   const ly=26+fs,H=ly+fs*.42,start=RTL?"end":"start",blk=blkAt(sp.a);
-  mk("rect",{x:RTL?W-8:0,y:4,width:8,height:H-4,rx:2},`fill:${blk?secColor(blk.sec):"none"}`).append(Object.assign(document.createElementNS(NS,"title"),{textContent:blk?blk.sec:""}));
+  mk("rect",{x:RTL?W-13.6:0,y:4,width:13.6,height:H-4,rx:2},`fill:${blk?secColor(blk.sec):"none"}`).append(Object.assign(document.createElementNS(NS,"title"),{textContent:blk?blk.sec:""}));
   if(nb<f.n){const x0=barX(nb)+3,x1=vocW(f.n,f)-6;mk("rect",{x:RTL?W-x1:x0,y:4,width:x1-x0,height:H-4},"fill:var(--empty)");}/* bars this line does not use */
   for(let i=0;i<=nb;i++)mk("line",{x1:X(barX(i)),x2:X(barX(i)),y1:4,y2:H},`stroke:var(--ink);stroke-width:${i===nb?2:1.3}`);
   sp.starts.forEach((u,i)=>mk("text",{x:X(barX(i)+3),y:12,"text-anchor":start},"font-family:var(--f-mono);font-size:9.5px;fill:var(--muted)",String(sp.a+i)));
