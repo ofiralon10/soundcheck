@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.354';
+const VERSION='0.355';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.355':[
+    'School page on a phone: the controls stay in place at the top; only the song map and the notes scroll.',
+  ],
   '0.354':[
     'School page on a phone: the song map is much smaller, and the patterns inside each part run left to right.',
   ],
