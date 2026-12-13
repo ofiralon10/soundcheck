@@ -58,7 +58,7 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   A level can be `{keep:"KS"}` (only those strokes) with `map:{O:"H"}` (played on another one), so levels come from the real bars;
   `grid:2` thins the cymbals to every 8th (4 = quarters). `drums.swing:[0,.333,.5,.833]` = where the four 16ths of a beat fall in the guide's sound (notes stay straight). Drawn by `renderDrums` (one voice, stems up).
   No Chords tab, highlights or labels. Own place and ticks (`…_dr_`, `<songId>_drums.json`), shared Sync. Level buttons set the drums stem.
-  `?who=drums` = a drummer without bass: Drums or Vocalist; a lesson without `drums` then shows only the lyrics.
+  `?who=drums` = a drummer without bass: always the drums, no menu (v0.346); a lesson without `drums` then shows only the lyrics.
   Source: `tools/soundcheck/drums/<slug>.json`, picked up by `build.js`; Yellow's was read from its drums stem by `tools/drums-yellow/` (`feat.py`, `pat.py`, `cym.py`, `make.py`). The other five
   (Al Kav Hazinuk, Hakol Mevina, I'm Still Standing, Mefaneh Makom, Yaldei Hayareach) come from `tools/drums/`: `feat.py <slug>` → `parts.py` (strokes) → `make.py` (texts, levels); `check.py` compares with the stem.
 - **Ticks** ("I can play this level") save to Storage at `bassticks/<uid>/<board>_<songId>.json` (the existing storage

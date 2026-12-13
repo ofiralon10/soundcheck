@@ -468,7 +468,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.345';
+const VERSION='0.346';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -508,6 +508,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.346':[
+    'Drummers: the 🎓 button on a song now opens straight on the drum notes, with nothing to choose. Songs without drum notes still open the lyrics.',
+  ],
   '0.345':[
     'School page: a new S (solo) button beside 0 / 50 / 100 / 150 plays only your own part.',
     'School page: 150% now really makes your part louder.',
@@ -1135,7 +1138,7 @@ function isMyInstr(id){ return MY_INSTRS.length===0||MY_INSTRS.includes(id); }
 // ---- Bass School (v0.338; inside Soundcheck since v0.340) ----
 // The per-song learning page, for every instrument (v0.343). Bass players choose there between the bass part and the
 // lyrics; everyone else gets only its Vocalist (lyrics) view, through ?who=voc. Since v0.344 a lesson can hold a drum part
-// too: bass players can choose it, and drummers (?who=drums) get drums or lyrics (only lyrics when it has no drum part).
+// too: bass players can choose it, and drummers (?who=drums) go straight to the drums (v0.346; the lyrics when it has no drum part).
 // v0.340: a song has a lesson when one of its files is named "<anything>.bass.json" (uploaded like any file, normally
 // in the Bass section). The 🎓 button then opens bass.html (same site, same sign-in) with ?board=&song=; that page reads
 // the board itself, so the lesson, the stems, their volumes and the original recording need no handoff, and a new song
@@ -1149,7 +1152,7 @@ const BASS_SCHOOL_SONGS={'goodbye yellow brick road':'ybr','chalalit':'chalalit'
 function bassSchoolUrl(s){
   const bass=MY_INSTRS.includes('bass');
   if(!s) return '';
-  if((s.files||[]).some(x=>x.url&&BASS_LESSON.test(x.name||''))) return 'bass.html?board='+encodeURIComponent(BOARD)+'&song='+encodeURIComponent(s.id)+(bass?'':MY_INSTRS.includes('drums')?'&who=drums':'&who=voc'); // without bass: drums and lyrics for a drummer, else only the lyrics
+  if((s.files||[]).some(x=>x.url&&BASS_LESSON.test(x.name||''))) return 'bass.html?board='+encodeURIComponent(BOARD)+'&song='+encodeURIComponent(s.id)+(bass?'':MY_INSTRS.includes('drums')?'&who=drums':'&who=voc'); // without bass: the drums for a drummer, else only the lyrics
   if(!bass) return '';
   const f=(s.files||[]).find(x=>x.kind==='link'&&(x.url||'').indexOf(BASS_SCHOOL)===0); if(f) return f.url;
   const k=(s.title||'').toLowerCase().replace(/[.,!?'"’()–-]/g,' ').replace(/\s+/g,' ').trim();
@@ -2696,8 +2699,8 @@ function Setlist({state,update,goSongId,clearGoSong,showId,pickShow}){
 
 function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,compact,selected,scrollInto,rehearsals,showId}){
   const r=entryReadiness(s);
-  const bsUrl=bassSchoolUrl(s); // Bass School (bass players: everything; drummers: drums or lyrics; everyone else: lyrics)
-  const bsName=MY_INSTRS.includes('bass')?'Bass School':MY_INSTRS.includes('drums')?'Drums and lyrics practice':'Lyrics practice';
+  const bsUrl=bassSchoolUrl(s); // Bass School (bass players: everything; drummers: the drums; everyone else: lyrics)
+  const bsName=MY_INSTRS.includes('bass')?'Bass School':MY_INSTRS.includes('drums')?'Drums practice':'Lyrics practice';
   const [linkMode,setLinkMode]=useState(false);
   const [linkUrl,setLinkUrl]=useState('');
   const [linkName,setLinkName]=useState('');

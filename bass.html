@@ -382,9 +382,9 @@ async function loadSong(){const Q=new URLSearchParams(location.search),local=Q.g
 /* ============ the engine: everything below runs once the song's data (D) is in ============ */
 function boot(D){
 /* ============ who is practising ============
-   ?who=voc: lyrics only. ?who=drums (a drummer who doesn't play bass): drums or lyrics. Otherwise bass, drums or lyrics. "Drums" only when the
+   ?who=voc: lyrics only. ?who=drums (a drummer who doesn't play bass): the drums, with no menu (the lyrics when the lesson has no drum part). Otherwise bass, drums or lyrics. "Drums" only when the
    lesson has a drum part: D.drums, which takes the place of the bass part's bars, parts, rows and texts. The choice is remembered for all songs. */
-const BS_WHOS=(w=>(w==="voc"?["voc"]:w==="drums"?["drums","voc"]:["bass","drums","voc"]).filter(x=>x!=="drums"||D.drums))(new URLSearchParams(location.search).get("who"));
+const BS_WHOS=(w=>(w==="voc"?["voc"]:w==="drums"?[D.drums?"drums":"voc"]:["bass","drums","voc"]).filter(x=>x!=="drums"||D.drums))(new URLSearchParams(location.search).get("who"));
 const BS_WHO=(()=>{let v=null;try{v=localStorage.getItem("bs_who");}catch{}return BS_WHOS.includes(v)?v:BS_WHOS[0];})();
 if(BS_WHO==="drums"){const t=D.theme||{},q=D.drums.theme||{};D=Object.assign({},D,D.drums,{theme:{light:{...t.light,...q.light},dark:{...t.dark,...q.dark}},_ticksRef:D._ticksRefDrums||null});}
 /* ============ the song (from its lesson file) ============ */
@@ -1091,6 +1091,7 @@ function showTab(t){if(!TABS.includes(t)||DRUM&&t==="chords"||SINGER||VOC&&(t===
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.t)));
 /* bass or vocalist: the same song, map and player; only the lines and the bass controls change */
 {const w=$("#who");if(typeof BS_WHOS==="object")for(const o of[...w.options]){if(BS_WHOS.includes(o.value))o.hidden=false;else o.remove();}
+  if(w.options.length<2)w.hidden=true;/* nothing to choose */
   w.value=VOC?"voc":DRUM?"drums":"bass";document.body.classList.toggle("voc",VOC);w.addEventListener("change",()=>{if(DRUM||w.value==="drums"){try{localStorage.setItem("bs_who",w.value);}catch{}Snd.stop();Player.stop();location.reload();return;}/* the drums are another set of notes: start the page again with them */
   VOC=w.value==="voc";try{localStorage.setItem("bs_who",w.value);}catch{}document.body.classList.toggle("voc",VOC);w.blur();Player.showLevel();ARRKEY="";arrangePlan();if(VOC&&PSEL.kind==="pat")selPart({kind:"sec",sec:PSEL.t.sec},true);
   if(VOC&&$("#parts").hidden&&$("#chords").hidden)showTab("parts");else if(!$("#parts").hidden){drawLines();if(!PLINES.some(l=>l===PCUR))$("#pdStaff").scrollTop=0;}});}
