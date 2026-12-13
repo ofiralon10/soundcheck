@@ -803,11 +803,12 @@ function renderDrums(box,sp,mod,same,onNote){const SP=SPX,nb=sp.starts.length,it
   for(const grp of new Set(items.filter(o=>o.grp&&o.grp.length>1).map(o=>o.grp))){const f=`fill:${ink};opacity:${Math.max(...grp.map(o=>o.O))}`,bh=(a,b,y)=>ms("rect",{x:Math.min(a,b)-.6,y,width:Math.abs(b-a)+1.3,height:3.5},f);
     bh(grp[0].sx,grp[grp.length-1].sx,BY);grp.forEach((o,k)=>{if(o.v!==1)return;const nx=grp[k+1],pv=grp[k-1];if(nx&&nx.v===1)bh(o.sx,nx.sx,BY+6);else if(!(pv&&pv.v===1))bh(o.sx,k===0?o.sx+7:o.sx-7,BY+6);});}
   if(onNote)for(const o of items)if(!o.rest)ms("rect",{x:o.cx-9,y:BY-10,width:18,height:-BY+18,class:"nt","data-i":o.i},"fill:transparent");
-  const base=16-(BY-11)*Z,word=FIRSTW[sp.a],low=items.some(o=>!o.rest&&o.n.hits.includes("P"))?10:2,H=base+low*Z+(word?18:4);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
+  const CHH=22,base=CHH+16-(BY-11)*Z,word=FIRSTW[sp.a],low=items.some(o=>!o.rest&&o.n.hits.includes("P"))?10:2,H=base+low*Z+(word?18:4);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
   for(const[k,v]of Object.entries({width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Bars ${sp.a} to ${sp.b}: `+sp.notes.map(n=>n.name).join(", ")}))svg.setAttribute(k,v);
-  sp.starts.forEach((u,i)=>mk("text",{x:barX(i)+3,y:11},"font-family:var(--f-mono);font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
+  sp.starts.forEach((u,i)=>mk("text",{x:barX(i)+3,y:CHH+11},"font-family:var(--f-mono);font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
+  chordNames(mk,sp,u=>xOf(u)+4,W,20);/* a row of its own above the beams (CHH) */
   svg.append(gr);
-  if(word)mk("text",{x:RTL?LM+8:2,y:H-5,"text-anchor":"start",direction:RTL?"rtl":"ltr"},`font-family:${LFONT};font-size:${(16*Math.min(1,(LM+30)/wordW(word,16))).toFixed(1)}px;font-weight:600;fill:var(--ink)`,word);/* the first word of the line's first bar */
+  if(word)mk("text",{x:2,y:H-5,"text-anchor":RTL?"end":"start",direction:RTL?"rtl":"ltr"},`font-family:${LFONT};font-size:${(16*Math.min(1,(LM+PAD-6)/wordW(word,16))).toFixed(1)}px;font-weight:600;fill:var(--ink)`,word);/* the first word of the line's first bar */
   const ph=mk("line",{x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
   if(onNote)svg.addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)onNote(+i);});
   box.append(svg);return{ph,box,xOf,end:barX(nb),y0:base-32*Z,y1:base};}

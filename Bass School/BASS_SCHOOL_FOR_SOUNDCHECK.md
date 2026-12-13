@@ -62,7 +62,7 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   (`BS_WHO`, `DRUM`, `body.drum`) `prelude.js` puts `D.drums` in the place of the bass part, so the whole engine runs on it; changing to or from Drums reloads the page.
   Bar tokens are strokes, letters together = hit together: `K` kick, `S` snare, `X` cross-stick, `T` `M` `F` toms, `H` closed hat, `O` open hat, `P` foot hat, `R` ride, `C` crash (`KSO:2`).
   A level can be `{keep:"KS"}` (only those strokes) with `map:{O:"H"}` (played on another one), so levels come from the real bars;
-  `grid:2` thins the cymbals to every 8th (4 = quarters). `drums.swing:[0,.333,.5,.833]` = where the four 16ths of a beat fall in the guide's sound (notes stay straight). Drawn by `renderDrums` (one voice, stems up).
+  `grid:2` thins the cymbals to every 8th (4 = quarters). `drums.swing:[0,.333,.5,.833]` = where the four 16ths of a beat fall in the guide's sound (notes stay straight). Drawn by `renderDrums` (one voice, stems up; chord names in a row above the beams and the first word under the clef, like the bass staff, v0.350).
   No Chords tab, highlights or labels. Own place and ticks (`…_dr_`, `<songId>_drums.json`), shared Sync. Level buttons set the drums stem.
   `?who=drums` = a drummer without bass: always the drums, no menu (v0.346); a lesson without `drums` then shows only the lyrics.
   Source: `tools/soundcheck/drums/<slug>.json`, picked up by `build.js`; Yellow's was read from its drums stem by `tools/drums-yellow/` (`feat.py`, `pat.py`, `cym.py`, `make.py`). The other five

@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.349';
+const VERSION='0.350';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.350':[
+    'School page, drum notes: the chord names are now above the notes, and the first word of each line is under its start, as in the bass notes.',
+  ],
   '0.349':[
     'Rehearsal live: in the school page (🎓) tap ◉ Live, and everyone who joins sees the notes, chords or lyrics move together while you play. No sound, no scrolling by hand.',
     'One person leads: picks the song and part, starts with a count of four, and taps NOW on a first beat to keep the screens with the band.',
