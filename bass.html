@@ -432,11 +432,13 @@ const spellAt=(nm,m)=>{for(let o=0;o<9;o++)if(midi(nm+o)===m)return nm+o;return 
 const TONE=["R","♭9","2","♭3","3","4","♭5","5","♯5","6","♭7","7"];
 const frac=s=>s.includes("/")?s.split("/")[0]/s.split("/")[1]:+s;
 /* drums: one token per stroke, its letters are everything hit together (KSO = kick, snare and open hi-hat) */
+/* a song that swings: where in the beat its four 16ths really fall, for the guide's sound (the notes are written straight) */
+const SWING=DRUM&&typeof D!=="undefined"&&Array.isArray(D.swing)&&D.swing.length===4?D.swing:null,swung=s=>SWING&&Number.isInteger(s)?s-s%4+SWING[s%4]*4:s;
 const DNAME={K:"kick",S:"snare",X:"cross-stick",T:"high tom",M:"middle tom",F:"floor tom",P:"hi-hat with the foot",H:"closed hi-hat",O:"open hi-hat",R:"ride",C:"crash"};
 const dName=p=>{const s=[...p].map(c=>DNAME[c]||c).join(" + ");return s[0].toUpperCase()+s.slice(1);};
-/* a level of the drum part: only some of the strokes (keep), some of them played on another one (map); each lasts to the next stroke or the next beat */
+/* a level of the drum part: only some of the strokes (keep), some of them played on another one (map), cymbals only on every grid-th 16th; each lasts to the next stroke or the next beat */
 function drumLevel(str,v){const ns=parseBar(str).notes,hits=[],len=parseBar(str).len;
-  for(const n of ns){const p=[...new Set([...n.hits].filter(c=>v.keep.includes(c)).map(c=>(v.map||{})[c]||c))].join("");if(p)hits.push([n.s,p]);}
+  for(const n of ns){const p=[...new Set([...n.hits].filter(c=>v.keep.includes(c)&&(!v.grid||n.s%v.grid===0||!"HORC".includes(c))).map(c=>(v.map||{})[c]||c))].join("");if(p)hits.push([n.s,p]);}
   let t=0;const out=[];hits.forEach(([s,p],i)=>{if(s>t)out.push("r:"+(s-t));const e=Math.min(i+1<hits.length?hits[i+1][0]:len,(Math.floor(s/4)+1)*4);out.push(p+":"+(e-s));t=e;});if(t<len)out.push("r:"+(len-t));return out.join(" ");}
 function parseBar(str){let t=0;const out=[];for(const tok of str.trim().split(/\s+/)){const i=tok.indexOf(":");let p=tok.slice(0,i);const d=frac(tok.slice(i+1));
   if(p==="r"){t+=d;continue;} if(DRUM){out.push({s:t,d,hits:p,name:dName(p)});t+=d;continue;} if(p==="x"){out.push({s:t,d,ghost:true});t+=d;continue;}
@@ -594,7 +596,7 @@ const Snd=(()=>{let ctx,master,bus,chordBus,clickBus,timer=null,st=null,guide=1;
       for(;;){const lim=sp.total*(me.cyc+1);
         while(me.ck<lim&&me.t0+me.ck*spu<ahead){if(me.ck<0||o.click||S.click)click(me.t0+me.ck*spu,me.ck<0?me.ck===-16:acc.has(me.ck%sp.total));me.ck+=4;}
         if(me.idx>=events.length){if(me.loop&&me.t0+lim*spu<ahead){me.cyc++;me.idx=0;continue;}break;}
-        const e=events[me.idx],t=me.t0+(me.cyc*sp.total+e.s)*spu;if(t>=ahead)break;
+        const e=events[me.idx],t=me.t0+(me.cyc*sp.total+swung(e.s))*spu;if(t>=ahead)break;
         if(e.hit)chord(t,e,spu);else if(e.ghost)ghost(t);else voice(t,e,spu,S.octave);me.idx++;}
       if(!me.loop&&ctx.currentTime>me.t0+sp.total*spu*(me.cyc+1)+.25)stop();};
     timer=setInterval(tick,25);tick();}
@@ -1105,7 +1107,7 @@ function renderLearn(){Snd.stop();L.cue=0;const m=MODS[L.mod],lv=m.levels,last=L
   const lad=$("#ladder");lad.style.setProperty("--n",lv.length);lad.replaceChildren(...lv.map((x,k)=>el("button",{"aria-pressed":String(k===L.lvl),class:TICKS[L.mod+":"+k]?"done":"",onclick:()=>{L.lvl=k;L.cmp="";renderLearn();}},el("b",{},"Level "+(k+1)),el("small",{},x.n))));
   $("#lvlTitle").textContent=`Level ${L.lvl+1} of ${lv.length}: ${v.n}`;$("#lvlWhat").textContent=v.what;$("#lvlWhy").replaceChildren(el("b",{},"Why"),v.why);
   /* every level shows the appearance you chose; a written level only fits one whose bars have the same lengths as the main one */
-  const tp=tplOf(L.mod),fit=x=>x.b-x.a===tp.b-tp.a&&Array.from({length:x.b-x.a+1},(_,k)=>lenOf(x.a+k)===lenOf(tp.a+k)).every(Boolean),ok=x=>v.auto||v.actual||fit(x);
+  const tp=tplOf(L.mod),fit=x=>x.b-x.a===tp.b-tp.a&&Array.from({length:x.b-x.a+1},(_,k)=>lenOf(x.a+k)===lenOf(tp.a+k)).every(Boolean),ok=x=>v.auto||v.actual||v.keep||fit(x);
   const pick=m.vars.find(x=>x.id===L.app),t=pick&&ok(pick)?pick:tp;
   $("#appRow").hidden=m.vars.length<2;$("#varNote").hidden=!last;$("#cmpLbl").hidden=!last;if(!last)L.cmp="";
   $("#appTabs").replaceChildren(...m.vars.map(x=>el("button",{"aria-pressed":String(x===t),disabled:!ok(x)||null,title:ok(x)?null:"This level is written for the main version's bar lengths",onclick:()=>{L.app=x.id;if(L.cmp===x.id)L.cmp="";renderLearn();}},x.label)));
