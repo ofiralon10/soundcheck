@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.355';
+const VERSION='0.356';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,11 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.356':[
+    'School page: all the controls fit in one line, also on a phone. Play buttons are icons (one block = the pattern, three = the part, green = the song), and Sync is one button.',
+    'School page: the marks under the notes and Highlights are in the ⚙ menu.',
+    'School page: the level menu now always shows the level of the whole song. In a part with only two levels it used to say Level 2 while the rest of the song was on 3.',
+  ],
   '0.355':[
     'School page on a phone: the controls stay in place at the top; only the song map and the notes scroll.',
   ],
