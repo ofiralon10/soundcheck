@@ -116,7 +116,7 @@ main{flex:1;min-height:0;padding:8px max(8px,1.6vw)}
 #plan .box .blocks{gap:6px}
 .blk.pat{margin:0;padding:5px 9px;min-width:max-content;min-height:var(--bh);background:var(--c);color:var(--o);border-radius:6px;justify-content:center;gap:0}
 .pat .rg{font:600 .8rem var(--f-mono);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-height:520px) and (min-width:700px){body #plan{gap:5px}#plan .sec.box{padding:2px 8px 5px;gap:2px}.blk.pat{padding:2px 7px;min-height:0;line-height:1.15}.pat .rg{font-size:.7rem}.pat .rw{display:none}}
+@media (max-height:520px) and (min-width:700px){body #plan{gap:5px}#plan .sec.box{padding:2px 8px 5px;gap:2px}.blk.pat{padding:2px 7px;min-height:0;line-height:1.15}.pat .rg{font-size:.7rem}}
 
 /* the parts tab: the selected part or pattern, its notes in lines, and the recording */
 #plan .sec.box{padding:3px 8px 7px;gap:3px}#plan .sec.box .sl{font-size:.82rem}#plan .blk.pat{padding:4px 8px}#plan .blk.pat .nm{font-size:.9rem;line-height:1.2}#plan .pat .rg{font-size:.74rem;line-height:1.2}
@@ -146,7 +146,7 @@ input.hlsw:checked{background:#E8B800}input.hlsw:checked::after{left:16px}
 #parts.fit>#plan .lap{flex:1 1 0;min-height:25px;max-height:78px;flex-direction:row;gap:6px}
 #parts.fit>#plan .sec.box{flex:var(--u) 1 auto;padding:2px 6px 4px;gap:2px}#parts.fit>#plan .sl{flex:none;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-size:.8rem}
 #parts.fit>#plan .blocks{flex:1 1 auto;min-height:0;flex-direction:row;gap:4px}#parts.fit>#plan .blk.pat{flex:var(--u) 1 auto;min-width:0;min-height:0;padding:1px 7px;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px}
-#parts.fit>#plan .blk.pat .nm{display:block;flex:0 1 auto;font-size:.85rem;line-height:1.2}#parts.fit>#plan .pat .rg{flex:0 99 auto;font-size:.72rem;line-height:1.15}#parts.fit>#plan .rw{display:none}
+#parts.fit>#plan .blk.pat .nm{display:block;flex:0 1 auto;font-size:.85rem;line-height:1.2}#parts.fit>#plan .pat .rg{flex:0 99 auto;font-size:.72rem;line-height:1.15}
 #pdLbl,#pdLvl{flex:none;max-width:11.5em}
 #parts.fit.tight>#plan .sec.box{flex-direction:row;gap:6px;padding:2px 3px 2px 7px;border-radius:8px}
 #parts.beside.tight>#plan .sl{width:5.4em}#parts.beside.tight>#plan .blk.pat .rg{display:none}#parts.beside.tight>#plan .blk.pat{padding-inline:5px}
@@ -180,6 +180,11 @@ body.voc #plan .sec.box.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--i
 .prow .seg button{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .phint{margin:auto;color:var(--muted)}
 @media (max-width:559px){.pdet{flex:none}.pstaff{flex:none;max-height:72vh}}
+/* the map on a phone: small boxes in the song's order, as many as fit in a row; inside a part its patterns run left to right */
+@media (max-width:559px){#parts #plan{display:flex;flex-flow:row wrap;gap:4px}#plan .lap{display:contents}
+  #plan .sec.box{flex:var(--u) 1 auto;flex-direction:row;align-items:center;gap:5px;padding:2px 2px 2px 6px;border-radius:8px;min-width:0;max-width:100%}
+  #plan .sec.box .sl{flex:none;width:auto;font-size:.76rem;line-height:1.15;white-space:nowrap}#plan .blocks{flex:1 1 auto;flex-flow:row wrap;gap:3px;min-width:0}
+  #plan .blk.pat{flex:var(--u) 1 auto;min-height:34px;padding:2px 6px}#plan .blk.pat .nm{font-size:.78rem;line-height:1.15}#plan .pat .rg{font-size:.68rem;line-height:1.15}}
 @media (max-height:520px) and (min-width:700px){.pdet{min-height:170px}}
 
 /* 2 chords */
@@ -244,7 +249,7 @@ td.nb{white-space:nowrap;font-family:var(--f-mono);font-size:.88rem}
 .sec.pad{visibility:hidden}@media (max-width:599px){.sec.pad{display:none}}
 body.bsload>header,body.bsload>main{display:none}#bsMsg{margin:auto;max-width:34rem;padding:2rem 1.2rem;text-align:center;font-size:1.05rem;line-height:1.5}#bsMsg a{color:var(--accent)}
 /* Rehearsal live: no map, no players; the notes get the screen and the live bar sits under them */
-#lvGo.on{border-color:var(--bad);color:var(--bad)}body.partsonly #lvGo{margin-left:auto}body.partsonly #lvGo:not([hidden])+.gear{margin-left:0}
+#lvGo{white-space:nowrap;flex:none}#lvGo.on{border-color:var(--bad);color:var(--bad)}body.partsonly #lvGo{margin-left:auto}body.partsonly #lvGo:not([hidden])+.gear{margin-left:0}
 body.live{height:100dvh!important;overflow:hidden!important}body.live main{flex:1 1 0!important;min-height:0;padding-bottom:4px}body.live .panel{height:100%!important;overflow:hidden!important;padding:6px 8px}
 body.live #plan,body.live .prow .seg,body.live #pdSync,body.live #pdBass,body.live #splitCtl,body.live #parts .prow .grow{display:none!important}body.live .prow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.live .prow>*{flex:none}
 body.live .pdet{position:relative;flex:1 1 0!important;min-height:0!important}body.live .pstaff{flex:1 1 0!important;min-height:0!important;max-height:none!important;position:relative;overflow-anchor:none;scroll-behavior:auto}
@@ -896,7 +901,7 @@ const secColor=(sec,on="")=>`var(--s${on}${SECCOL[sec.replace(/\s*\d+[a-z]?$/i,"
 const SECS=[];for(const t of TL){const l=SECS[SECS.length-1];if(l&&l.sec===t.sec)l.b=t.b;else SECS.push({sec:t.sec,mod:t.mod,a:t.a,b:t.b});}
 const groups=()=>VOC?SECS:TL;
 function buildPlan(id,onPick){const box=$("#"+id);box.textContent="";const big=id==="plan";
-  const block=t=>{if(big){const btn=el("button",{class:"blk pat",style:`--u:${units(t.a,t.b)};--c:${colorOf(t.mod)};--o:${onOf(t.mod)}`,title:`${fullName(t)}, bars ${t.a}–${t.b}`,onclick:()=>onPick(t)},el("span",{class:"nm"},t.nm),el("span",{class:"rg"},el("span",{class:"rw"},t.a===t.b?"Bar ":"Bars "),t.a===t.b?String(t.a):`${t.a}–${t.b}`));(t.els??={})[id]={btn,br:btn};return btn;}
+  const block=t=>{if(big){const btn=el("button",{class:"blk pat",style:`--u:${units(t.a,t.b)};--c:${colorOf(t.mod)};--o:${onOf(t.mod)}`,title:`${fullName(t)}, bars ${t.a}–${t.b}`,onclick:()=>onPick(t)},el("span",{class:"nm"},t.nm),el("span",{class:"rg"},t.a===t.b?String(t.a):`${t.a}–${t.b}`));(t.els??={})[id]={btn,br:btn};return btn;}
     const br=el("div",{class:"bricks"});for(let b=t.a;b<=t.b;b++)br.append(el("span",{style:`--u:${lenOf(b)}`},String(b)));
     const btn=el("button",{class:"blk",style:`--u:${units(t.a,t.b)};--c:${colorOf(t.mod)};--o:${onOf(t.mod)}`,title:`${fullName(t)}, bars ${t.a}–${t.b}`,onclick:()=>onPick(t)},el("span",{class:"nm"},t.nm),br);(t.els??={})[id]={btn,br};return btn;};
   const sec=n=>{const bl=TL.filter(t=>t.sec===n);const box2=el("div",{class:big?"sec box":"sec",style:`--u:${units(bl[0].a,bl[bl.length-1].b)};--sc:${secColor(n)};--so:${secColor(n,"o")}`},big?el("button",{class:"sl secbtn",title:`All of ${n}`,onclick:()=>selPart({kind:"sec",sec:n})},el("span",{class:"sn"},n),el("span",{class:"sr"},bl[0].a===bl[bl.length-1].b?String(bl[0].a):`${bl[0].a}–${bl[bl.length-1].b}`)):el("div",{class:"sl"},n),el("div",{class:"blocks"},bl.map(block)));if(big)SECBOX[n]=box2;return box2;};
