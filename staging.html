@@ -468,7 +468,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.342';
+const VERSION='0.343';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -508,6 +508,7 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.343':['The 🎓 practice button now shows for every instrument on songs that have a lesson: the lyrics bar by bar, moving along with the recording. Bass players can choose between the bass part and the lyrics.'],
   '0.342':['Singers: a new practice button on each song that has a lesson shows the lyrics bar by bar, moving along with the recording.'],
   '0.341':[
     'Setlist: the Bass School button is now just the 🎓 icon on every screen size, leaving more room for the song name.',
@@ -1124,8 +1125,8 @@ let MY_INSTRS=[]; try{ const raw=localStorage.getItem('sc_instr')||''; MY_INSTRS
 function setMyInstrs(ids){ MY_INSTRS=Array.isArray(ids)?ids.filter(Boolean):[]; try{ localStorage.setItem('sc_instr',MY_INSTRS.join(',')); }catch(_){} }
 function isMyInstr(id){ return MY_INSTRS.length===0||MY_INSTRS.includes(id); }
 // ---- Bass School (v0.338; inside Soundcheck since v0.340) ----
-// The per-song learning page. Shown when 'bass' or 'vocals' is among the chosen instruments (v0.342); a singer who
-// doesn't play bass gets its Vocalist (lyrics) view through ?who=voc.
+// The per-song learning page, for every instrument (v0.343). Bass players choose there between the bass part and the
+// lyrics; everyone else gets only its Vocalist (lyrics) view, through ?who=voc.
 // v0.340: a song has a lesson when one of its files is named "<anything>.bass.json" (uploaded like any file, normally
 // in the Bass section). The 🎓 button then opens bass.html (same site, same sign-in) with ?board=&song=; that page reads
 // the board itself, so the lesson, the stems, their volumes and the original recording need no handoff, and a new song
@@ -1138,8 +1139,8 @@ const BASS_SCHOOL='https://bass.moments-cloud.workers.dev/';
 const BASS_SCHOOL_SONGS={'goodbye yellow brick road':'ybr','chalalit':'chalalit','חללית':'chalalit','the final countdown':'final-countdown','final countdown':'final-countdown'};
 function bassSchoolUrl(s){
   const bass=MY_INSTRS.includes('bass');
-  if(!s||!(bass||MY_INSTRS.includes('vocals'))) return '';
-  if((s.files||[]).some(x=>x.url&&BASS_LESSON.test(x.name||''))) return 'bass.html?board='+encodeURIComponent(BOARD)+'&song='+encodeURIComponent(s.id)+(bass?'':'&who=voc'); // singers get the lyrics view
+  if(!s) return '';
+  if((s.files||[]).some(x=>x.url&&BASS_LESSON.test(x.name||''))) return 'bass.html?board='+encodeURIComponent(BOARD)+'&song='+encodeURIComponent(s.id)+(bass?'':'&who=voc'); // without bass: only the lyrics view
   if(!bass) return '';
   const f=(s.files||[]).find(x=>x.kind==='link'&&(x.url||'').indexOf(BASS_SCHOOL)===0); if(f) return f.url;
   const k=(s.title||'').toLowerCase().replace(/[.,!?'"’()–-]/g,' ').replace(/\s+/g,' ').trim();
@@ -2686,7 +2687,7 @@ function Setlist({state,update,goSongId,clearGoSong,showId,pickShow}){
 
 function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,compact,selected,scrollInto,rehearsals,showId}){
   const r=entryReadiness(s);
-  const bsUrl=bassSchoolUrl(s); // Bass School (bass players and singers)
+  const bsUrl=bassSchoolUrl(s); // Bass School (bass players: bass or lyrics; everyone else: lyrics)
   const [linkMode,setLinkMode]=useState(false);
   const [linkUrl,setLinkUrl]=useState('');
   const [linkName,setLinkName]=useState('');

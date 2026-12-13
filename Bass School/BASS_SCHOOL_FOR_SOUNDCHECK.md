@@ -24,7 +24,7 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   `rows[][]`, `start{mod,app}`, `bars{}`, `chords{}`, `mods{}` (same as the old pages' `MODS`), flags `padRows`,
   `introRow`, `peek`.
 - **The button**: `bassSchoolUrl(s)` returns `bass.html?board=<BOARD>&song=<id>` when the song has a `.bass.json` file
-  (`BASS_LESSON`), for players with bass or, since v0.342, vocals (singers without bass get `&who=voc`). `openBassSchool` adds `?back=`; `?stems=` is sent only to the old site.
+  (`BASS_LESSON`), for every instrument since v0.343 (anyone without bass gets `&who=voc`). `openBassSchool` adds `?back=`; `?stems=` is sent only to the old site.
   **A new song needs no app change and no version bump.**
 - **What `bass.html` does on load** (`loader.js`): Firebase compat app/auth/firestore/storage with the same config →
   the user is already signed in (same origin) → reads `boards/<board>` → finds the song → fetches the lesson file →
@@ -50,7 +50,7 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   Bars per line = the largest even number that fits (`EVEN`, both views); unused bars are grey (`--empty`, 20 %). *Lyrics size* (-30…+30 %, `bs_lsize`)
   replaces *Notes size* there. While playing, the next part stops being faded 2 bars before it starts (`fadeLines`); the lyric line being sung is bold,
   and from that line's last bar the next one is bold too (`partsHead`).
-  `?who=voc` (`SINGER`, `body.singer`) = a singer without bass: always Vocalist, no Bass/Vocalist menu, no tabs (the Chords tab goes by bass patterns).
+  `?who=voc` (`SINGER`, `body.singer`) = anyone who doesn't play bass: always Vocalist, no Bass/Vocalist menu, no tabs (the Chords tab goes by bass patterns).
   The 0/50/100/150 buttons set the vocals stem in Vocalist view (`vox`) and the bass stem in Bass view (`bass`): `myStem()`, `showLevel()`.
 - **Ticks** ("I can play this level") save to Storage at `bassticks/<uid>/<board>_<songId>.json` (the existing storage
   rules allow any signed-in user; no rule change), and to `localStorage` under `bs_<board>_<songId>_`. Ticks made on
