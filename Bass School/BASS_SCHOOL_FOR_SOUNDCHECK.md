@@ -52,6 +52,13 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   and from that line's last bar the next one is bold too (`partsHead`).
   `?who=voc` (`SINGER`, `body.singer`) = anyone who doesn't play bass: always Vocalist, no Bass/Vocalist menu, no tabs (the Chords tab goes by bass patterns).
   The 0/50/100/150 buttons set the vocals stem in Vocalist view (`vox`) and the bass stem in Bass view (`bass`): `myStem()`, `showLevel()`.
+- **Drums (v0.344)**: a lesson may hold `drums:{facts,legendKey,songLevels,rows,start,theme,bars,mods}`; then the header menu also offers *Drums*. In that mode
+  (`BS_WHO`, `DRUM`, `body.drum`) `prelude.js` puts `D.drums` in the place of the bass part, so the whole engine runs on it; changing to or from Drums reloads the page.
+  Bar tokens are strokes, letters together = hit together: `K` kick, `S` snare, `X` cross-stick, `T` `M` `F` toms, `H` closed hat, `O` open hat, `P` foot hat, `R` ride, `C` crash (`KSO:2`).
+  A level can be `{keep:"KS"}` (only those strokes) with `map:{O:"H"}` (played on another one), so levels come from the real bars. Drawn by `renderDrums` (one voice, stems up).
+  No Chords tab, highlights or labels. Own place and ticks (`…_dr_`, `<songId>_drums.json`), shared Sync. Level buttons set the drums stem.
+  `?who=drums` = a drummer without bass: Drums or Vocalist; a lesson without `drums` then shows only the lyrics.
+  Source: `tools/soundcheck/drums/<slug>.json`, picked up by `build.js`; Yellow's was read from its drums stem by `tools/drums-yellow/` (`feat.py`, `pat.py`, `cym.py`, `make.py`).
 - **Ticks** ("I can play this level") save to Storage at `bassticks/<uid>/<board>_<songId>.json` (the existing storage
   rules allow any signed-in user; no rule change), and to `localStorage` under `bs_<board>_<songId>_`. Ticks made on
   the old Cloudflare site do not carry over.
