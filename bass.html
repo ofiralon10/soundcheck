@@ -136,7 +136,7 @@ main{flex:1;min-height:0;padding:8px max(8px,1.6vw)}
 .bassmix{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .bassmix .seg button{padding:4px 9px;min-height:40px;font-size:.88rem}
 @container (max-width:760px){body:not(.live) #pdBars,.bassmix .small{display:none}}
-@container (max-width:620px){.prow>.sw-ctl{display:none}body:not(.live) .prow .grow{display:none}body:not(.live) .prow h3{flex:1 1 0}}
+@container (max-width:620px){body:not(.live) .prow .grow{display:none}body:not(.live) .prow h3{flex:1 1 0}}
 @container (max-width:470px){body:not(.live):not(.voc) .prow:has(#pdBass:not([hidden])) h3{display:none}.prow>.plays,.prow>.bassmix{flex:1 1 0}.prow>.bassmix{flex-grow:1.25}.prow .bassmix .seg{flex:1 1 0}.prow .seg button{flex:1 1 0;width:auto;padding:0!important}.pick{min-width:42px;padding:0 3px}}
 :root{--hl:#FFE14D}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hl:rgba(255,212,0,.42)}}:root[data-theme="dark"]{--hl:rgba(255,212,0,.42)}
 input.hlsw{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s;flex:none}
@@ -304,7 +304,7 @@ body.live #pdStaff .phl{display:none}
 <main>
 <section class="panel" id="parts" role="tabpanel" aria-label="The parts">
   <div class="laps" id="plan"></div>
-  <div class="pdet" id="pdet"><div class="prow"><h3 id="pdTitle"></h3><span class="muted" id="pdBars"></span><span class="grow"></span><label class="ctl sw-ctl bassonly nodrum" for="pdHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="pdHl" type="checkbox" class="hlsw"> Highlights</label><span class="pick bassonly" title="Level: how much of the part to show"><b id="pdLvlT"></b><select id="pdLvl" aria-label="Level"></select></span><div class="seg plays" role="group" aria-label="Play"><button id="ppPat" class="bassonly"></button><button id="ppPart"></button><button id="ppSong"></button></div><span class="bassmix" id="pdBass" hidden><span class="small muted">Bass</span><span class="seg" role="group"><button data-b="0">M</button><button data-b="50">0.5</button><button data-b="100">1</button><button data-b="150">1.5</button><button data-b="S">S</button></span></span><span class="pick sync" id="pdSync" hidden title="If the marker reaches the beat before or after you hear it, change it here"><small>Sync</small><b id="syVal"></b><select id="sySel" aria-label="Sync: move the marker, in milliseconds"></select></span><button class="btn bassonly" id="pdLearn">Learn →</button></div><div class="pstaff" id="pdStaff" tabindex="0" aria-label="The notes or lyrics of the selected part"></div></div>
+  <div class="pdet" id="pdet"><div class="prow"><h3 id="pdTitle"></h3><span class="muted" id="pdBars"></span><span class="grow"></span><span class="pick bassonly" title="Level: how much of the part to show"><b id="pdLvlT"></b><select id="pdLvl" aria-label="Level"></select></span><div class="seg plays" role="group" aria-label="Play"><button id="ppPat" class="bassonly"></button><button id="ppPart"></button><button id="ppSong"></button></div><span class="bassmix" id="pdBass" hidden><span class="small muted">Bass</span><span class="seg" role="group"><button data-b="0">M</button><button data-b="50">0.5</button><button data-b="100">1</button><button data-b="150">1.5</button><button data-b="S">S</button></span></span><span class="pick sync" id="pdSync" hidden title="If the marker reaches the beat before or after you hear it, change it here"><small>Sync</small><b id="syVal"></b><select id="sySel" aria-label="Sync: move the marker, in milliseconds"></select></span><button class="btn bassonly" id="pdLearn">Learn →</button></div><div class="pstaff" id="pdStaff" tabindex="0" aria-label="The notes or lyrics of the selected part"></div></div>
 </section>
 
 <section class="panel" id="chords" role="tabpanel" aria-label="The chords" hidden>
@@ -1206,7 +1206,7 @@ $("#bLoop").addEventListener("click",()=>{L.loop=!L.loop;Snd.setLoop(L.loop);$("
 $("#cmp").addEventListener("change",e=>{L.cmp=e.target.value;renderLearn();});
 $("#pdLbl").value=S.labels;
 for(const id of["#pdLbl","#lblSel"])$(id).addEventListener("change",e=>{S.labels=e.target.value;saveS();$("#pdLbl").value=$("#lblSel").value=S.labels;if(!$("#parts").hidden)drawLines();learnAgain();});
-for(const id of["#pdHl","#lnHl","#mnHl"]){$(id).checked=S.hl;$(id).addEventListener("change",e=>{S.hl=e.target.checked;saveS();$("#pdHl").checked=$("#lnHl").checked=$("#mnHl").checked=S.hl;
+for(const id of["#lnHl","#mnHl"]){$(id).checked=S.hl;$(id).addEventListener("change",e=>{S.hl=e.target.checked;saveS();$("#lnHl").checked=$("#mnHl").checked=S.hl;
   if(!$("#parts").hidden)drawLines();learnAgain();});}
 document.querySelectorAll("#viewSeg button").forEach(b=>b.addEventListener("click",()=>{S.view=b.dataset.v;saveS();F.blk=null;renderLearn();}));
 $("#tick").addEventListener("change",e=>{const k=L.mod+":"+L.lvl;if(e.target.checked)TICKS[k]=Date.now();else delete TICKS[k];persist();renderLearn();});
