@@ -51,7 +51,7 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   replaces *Notes size* there. While playing, the next part stops being faded 2 bars before it starts (`fadeLines`); the lyric line being sung is bold,
   and from that line's last bar the next one is bold too (`partsHead`).
   `?who=voc` (`SINGER`, `body.singer`) = anyone who doesn't play bass: always Vocalist, no Bass/Vocalist menu, no tabs (the Chords tab goes by bass patterns).
-  The 0/50/100/150 buttons set the vocals stem in Vocalist view (`vox`) and the bass stem in Bass view (`bass`): `myStem()`, `showLevel()`.
+  The 0/50/100/150/S buttons (v0.345: 150 = gain 2 through a limiter, S = only the own stem) set the vocals stem in Vocalist view (`vox`) and the bass stem in Bass view (`bass`): `myStem()`, `showLevel()`.
 - **Drums (v0.344)**: a lesson may hold `drums:{facts,legendKey,songLevels,rows,start,theme,bars,mods}`; then the header menu also offers *Drums*. In that mode
   (`BS_WHO`, `DRUM`, `body.drum`) `prelude.js` puts `D.drums` in the place of the bass part, so the whole engine runs on it; changing to or from Drums reloads the page.
   Bar tokens are strokes, letters together = hit together: `K` kick, `S` snare, `X` cross-stick, `T` `M` `F` toms, `H` closed hat, `O` open hat, `P` foot hat, `R` ride, `C` crash (`KSO:2`).

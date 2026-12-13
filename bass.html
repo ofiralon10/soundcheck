@@ -266,7 +266,7 @@ body.bsload>header,body.bsload>main{display:none}#bsMsg{margin:auto;max-width:34
 <main>
 <section class="panel" id="parts" role="tabpanel" aria-label="The parts">
   <div class="laps" id="plan"></div>
-  <div class="pdet" id="pdet"><div class="prow"><h3 id="pdTitle"></h3><span class="muted" id="pdBars"></span><span class="grow"></span><label class="ctl sw-ctl bassonly nodrum" for="pdHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="pdHl" type="checkbox" class="hlsw"> Highlights</label><select id="pdLbl" class="bassonly nodrum" aria-label="Marks under the notes" title="What is written under each note"><option value="none">No marks</option><option value="note">Note names</option><option value="chord">From the root</option><option value="deg">Key degrees</option></select><select id="pdLvl" class="bassonly" aria-label="Level"></select><div class="seg" role="group" aria-label="Play"><button id="ppPat" class="bassonly">▶ Pattern</button><button id="ppPart">▶ Part</button><button id="ppSong">▶ Song</button></div><span class="sync" id="pdSync" hidden title="If the marker reaches the beat before or after you hear it, nudge it here"><span class="small muted">Sync</span><button id="syMinus" aria-label="Marker 50 ms earlier">−</button><span id="syVal" class="mono">0 ms</span><button id="syPlus" aria-label="Marker 50 ms later">+</button></span><span class="bassmix" id="pdBass" hidden><span class="small muted">Bass</span><span class="seg" role="group"><button data-b="0">0</button><button data-b="50">50</button><button data-b="100">100</button><button data-b="150">150%</button></span></span><button class="btn bassonly" id="pdLearn">Learn →</button></div><div class="pstaff" id="pdStaff" tabindex="0" aria-label="The notes or lyrics of the selected part"></div></div>
+  <div class="pdet" id="pdet"><div class="prow"><h3 id="pdTitle"></h3><span class="muted" id="pdBars"></span><span class="grow"></span><label class="ctl sw-ctl bassonly nodrum" for="pdHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="pdHl" type="checkbox" class="hlsw"> Highlights</label><select id="pdLbl" class="bassonly nodrum" aria-label="Marks under the notes" title="What is written under each note"><option value="none">No marks</option><option value="note">Note names</option><option value="chord">From the root</option><option value="deg">Key degrees</option></select><select id="pdLvl" class="bassonly" aria-label="Level"></select><div class="seg" role="group" aria-label="Play"><button id="ppPat" class="bassonly">▶ Pattern</button><button id="ppPart">▶ Part</button><button id="ppSong">▶ Song</button></div><span class="sync" id="pdSync" hidden title="If the marker reaches the beat before or after you hear it, nudge it here"><span class="small muted">Sync</span><button id="syMinus" aria-label="Marker 50 ms earlier">−</button><span id="syVal" class="mono">0 ms</span><button id="syPlus" aria-label="Marker 50 ms later">+</button></span><span class="bassmix" id="pdBass" hidden><span class="small muted">Bass</span><span class="seg" role="group"><button data-b="0">0</button><button data-b="50">50</button><button data-b="100">100</button><button data-b="150">150%</button><button data-b="S">S</button></span></span><button class="btn bassonly" id="pdLearn">Learn →</button></div><div class="pstaff" id="pdStaff" tabindex="0" aria-label="The notes or lyrics of the selected part"></div></div>
 </section>
 
 <section class="panel" id="chords" role="tabpanel" aria-label="The chords" hidden>
@@ -350,7 +350,7 @@ function bsCheck(D){
 async function loadSong(){const Q=new URLSearchParams(location.search),local=Q.get("local");
   if(local&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
     const u=new URL(local,location.href),D=bsCheck(await(await fetch(u)).json());
-    D._key="local_"+D.slug;D._rec=D.audio&&D.audio.file?new URL("song.mp3",u).href:null;D._stems=null;return D;}
+    D._key="local_"+D.slug;D._rec=D.audio&&D.audio.file?new URL("song.mp3",u).href:null;const st=(Q.get("teststems")||"").split(",").filter(Boolean);D._stems=st.length?st.map(cat=>({cat,url:new URL("stem-"+cat+".mp3",u).href,vol:80,mut:false})):null;return D;}/* &teststems=bass,drums: files stem-bass.mp3… beside the json */
   const board=Q.get("board"),songId=Q.get("song");
   if(!board||!songId){bsMsg("Open Bass School from a song in Soundcheck (the 🎓 button).");return null;}
   firebase.initializeApp(FB_CONFIG);const auth=firebase.auth();
@@ -984,11 +984,14 @@ async function loadRec(src){const res=await fetch(src);if(!res.ok)throw new Erro
 async function makeMix(stems){const lead=stems.find(s=>s.cat!=="bass")||stems[0];
   let cors=false;try{const c=new AbortController(),r=await fetch(lead.url,{signal:c.signal});cors=r.ok;c.abort();}catch{}
   const ctx=cors?mixCtx():null;/* without CORS the page can't route the sound, so it falls back to each stem's own volume */
+  /* everything goes out through a limiter, so a part can really be turned up past the recording without distortion */
+  let out=null;if(ctx){out=ctx.createGain();out.gain.value=.85;const lim=ctx.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;out.connect(lim).connect(ctx.destination);}
   const ch=stems.map(s=>{const a=new Audio();if(ctx)a.crossOrigin="anonymous";a.preload="auto";a.src=s.url;let g=null;
-    if(ctx){g=ctx.createGain();ctx.createMediaElementSource(a).connect(g).connect(ctx.destination);}return{a,g,s};});
+    if(ctx){g=ctx.createGain();ctx.createMediaElementSource(a).connect(g).connect(out);}return{a,g,s};});
   const M=ch.find(c=>c.s===lead);let want=false,going=false,hold=0,iv=0;
-  /* the own part (bass or vocals) at its level, the others as set in Soundcheck (80 there = as recorded); scaled so nothing goes past full */
-  const levels=()=>{const raw=ch.map(c=>c.s.cat===myStem()?myLevel()/100:c.s.mut?0:c.s.vol/80),k=1/Math.max(1,...raw);
+  /* the own part at its level, the others as set in Soundcheck (80 there = as recorded). 150% is twice the signal (+6 dB): half as much again (+3.5 dB) is hard
+     to hear in a full mix. S = solo: only the own part, as recorded. Without the audio context a volume can't go past full, so there all are scaled down instead */
+  const levels=()=>{const lv=myLevel(),raw=ch.map(c=>c.s.cat===myStem()?(lv==="S"?1:lv>100?2:lv/100):lv==="S"||c.s.mut?0:c.s.vol/80),k=ctx?1:1/Math.max(1,...raw);
     ch.forEach((c,i)=>{const v=raw[i]*k;if(c.g)c.g.gain.value=v;else c.a.volume=Math.max(0,Math.min(1,v));});};
   const when=(c,ev,test)=>test()?Promise.resolve():new Promise((ok,no)=>{const f=()=>{off();ok();},e=()=>{off();no(new Error("load"));},off=()=>{c.a.removeEventListener(ev,f);c.a.removeEventListener("error",e);};c.a.addEventListener(ev,f);c.a.addEventListener("error",e);});
   await Promise.all(ch.map(c=>when(c,"loadedmetadata",()=>c.a.readyState>=1)));levels();
@@ -1011,8 +1014,8 @@ const Player=(()=>{const A0=typeof AUDIO==="object"?AUDIO:null,A=A0&&(STEMS||A0.
   if(A){$("#pdSync").hidden=false;syShow();for(const[id,d]of[["#syMinus",-50],["#syPlus",50]])$(id).addEventListener("click",()=>{SY=Math.max(-1000,Math.min(1000,SY+d));lsSet("sync",SY);syShow();if(!on&&lastU!=null&&au)partsHead(lastU);});}
   /* the level of the own part, when the stems include it */
   function showLevel(){const g=$("#pdBass"),n=VOC?"Vocals":DRUM?"Drums":"Bass";g.hidden=!(A&&STEMS&&STEMS.some(s=>s.cat===myStem()));g.title=`How loud the ${n.toLowerCase()} stem is in the mix`;g.querySelector(".small").textContent=n;g.querySelector(".seg").setAttribute("aria-label",n+" level");
-    g.querySelectorAll("button").forEach(b=>{b.setAttribute("aria-label",`${n} ${b.dataset.b}%`);b.setAttribute("aria-pressed",String(+b.dataset.b===myLevel()));});if(au&&au.levels)au.levels();}
-  $("#pdBass").addEventListener("click",e=>{const b=e.target.closest("button[data-b]");if(!b)return;if(VOC)lsSet("vox",VOX=+b.dataset.b);else lsSet("bass",BASS=+b.dataset.b);showLevel();});
+    g.querySelectorAll("button").forEach(b=>{const solo=b.dataset.b==="S";b.setAttribute("aria-label",solo?`Solo: only the ${n.toLowerCase()}`:`${n} ${b.dataset.b}%`);b.title=solo?`Solo: only the ${n.toLowerCase()}`:"";b.setAttribute("aria-pressed",String(b.dataset.b===String(myLevel())));});if(au&&au.levels)au.levels();}
+  $("#pdBass").addEventListener("click",e=>{const b=e.target.closest("button[data-b]");if(!b)return;const v=b.dataset.b==="S"?"S":+b.dataset.b;if(VOC)lsSet("vox",VOX=v);else lsSet("bass",BASS=v);showLevel();});
   const barAt=u=>{let b=TL[0].a;while(b<LAST_BAR&&START[b+1]<=u)b++;return b;};
   let mode=null,on=false,resume=null,R=null,au=null,raf=0,busy=false,lastU=null,tok=0,cue=null,again=null;/* cue: a spot tapped while nothing plays */
   function sync(){for(const[k,b]of Object.entries(btns)){b.textContent=k===mode&&on?"❚❚ Pause":LBL[k];b.setAttribute("aria-pressed",String(k===mode&&on));b.title=TIP[k]+(k==="song"?". Double-tap or hold: from the start of the song":". Double-tap or hold: from the beginning");}

@@ -468,7 +468,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.344';
+const VERSION='0.345';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -508,6 +508,10 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.345':[
+    'School page: a new S (solo) button beside 0 / 50 / 100 / 150 plays only your own part.',
+    'School page: 150% now really makes your part louder.',
+  ],
   '0.344':[
     'The school page can now show drum notes: choose Drums in the menu beside the song name. Yellow is the first song with a drum part.',
     'Drummers: the 🎓 button opens the drum notes, or the lyrics when the song has no drum part yet.',
