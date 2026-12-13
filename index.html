@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.356';
+const VERSION='0.357';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.357':[
+    'School page: the song map is thinner, with no bar numbers, so more notes fit.',
+  ],
   '0.356':[
     'School page: all the controls fit in one line, also on a phone. Play buttons are icons (one block = the pattern, three = the part, green = the song), and Sync is one button.',
     'School page: the marks under the notes and Highlights are in the ⚙ menu.',

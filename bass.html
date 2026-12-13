@@ -176,7 +176,7 @@ body.singer #who,body.singer .tabs,body.voc .bassonly,body:not(.voc) .voconly,bo
 :root{--s0:#5E6880;--so0:#FFFFFF;--s1:#2F6FB5;--so1:#FFFFFF;--s2:#C9472A;--so2:#FFFFFF;--s3:#E2A90F;--so3:#241B00;--s4:#0F7D57;--so4:#FFFFFF;--s5:#8A4FA3;--so5:#FFFFFF;--s6:#0B7F8C;--so6:#FFFFFF;--s7:#A33B6B;--so7:#FFFFFF;--empty:#CCCCCC}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s0:#A9B3CC;--so0:#0A0E1C;--s1:#6BA8E8;--so1:#0A0E1C;--s2:#F27D58;--so2:#0A0E1C;--s3:#F2C230;--so3:#0A0E1C;--s4:#3FC292;--so4:#0A0E1C;--s5:#C08BDB;--so5:#0A0E1C;--s6:#4FC6D3;--so6:#0A0E1C;--s7:#EE8DB6;--so7:#0A0E1C;--empty:#3A4262}}:root[data-theme="dark"]{--s0:#A9B3CC;--so0:#0A0E1C;--s1:#6BA8E8;--so1:#0A0E1C;--s2:#F27D58;--so2:#0A0E1C;--s3:#F2C230;--so3:#0A0E1C;--s4:#3FC292;--so4:#0A0E1C;--s5:#C08BDB;--so5:#0A0E1C;--s6:#4FC6D3;--so6:#0A0E1C;--s7:#EE8DB6;--so7:#0A0E1C;--empty:#3A4262}
 .secbtn .sr{display:none;font:600 .74rem var(--f-mono);opacity:.85;margin-left:7px}
 body.voc #ppPart{border-left:0}body.voc #plan .blocks{display:none}body.voc #plan .sec.box{background:var(--sc);border-color:var(--sc);padding:0!important;min-height:30px}body.voc #plan .sec.box>.secbtn{flex:1 1 auto;width:auto!important;color:var(--so)!important;padding:3px 9px!important;text-align:left!important;font-size:.9rem!important;white-space:nowrap}
-body.voc #plan .secbtn .sr{display:inline}body.voc #parts.fit.mini>#plan .secbtn{padding:1px 5px!important}body.voc #parts.mini .secbtn .sr{display:none}
+body.voc #parts.fit.mini>#plan .secbtn{padding:1px 5px!important}body.voc #parts.mini .secbtn .sr{display:none}
 body.voc #plan .sec.box.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 /* lyrics: the line being sung (or about to be) is bold */
 .ly{font-weight:400}.pline.cur .ly{font-weight:700}
@@ -193,10 +193,10 @@ body.voc #plan .sec.box.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--i
   body.partsonly:not(.live) #plan{order:2;margin-bottom:8px}body.partsonly:not(.live) .pstaff{order:3;height:calc(100% - var(--ph,150px) - 6px);max-height:none;scroll-margin:var(--ph,150px) 0 6px;margin-bottom:6px}
   body.partsonly:not(.live) .prow{order:1;flex:none;position:sticky;top:-2px;z-index:4;background:var(--surface);box-shadow:0 -3px 0 var(--surface);margin:-2px -10px 0;padding:8px 6px 6px;gap:5px}}
 /* the map on a phone: small boxes in the song's order, as many as fit in a row; inside a part its patterns run left to right */
-@media (max-width:559px){#parts #plan{display:flex;flex-flow:row wrap;gap:4px}#plan .lap{display:contents}
-  #plan .sec.box{flex:var(--u) 1 auto;flex-direction:row;align-items:center;gap:5px;padding:2px 2px 2px 6px;border-radius:8px;min-width:0;max-width:100%}
+@media (max-width:559px){#parts #plan{display:flex;flex-flow:row wrap;gap:3px}#plan .lap{display:contents}
+  #plan .sec.box{flex:var(--u) 1 auto;flex-direction:row;align-items:center;gap:5px;padding:1px 1px 1px 5px;border-width:1px;border-radius:7px;min-width:0;max-width:100%}
   #plan .sec.box .sl{flex:none;width:auto;font-size:.76rem;line-height:1.15;white-space:nowrap}#plan .blocks{flex:1 1 auto;flex-flow:row wrap;gap:3px;min-width:0}
-  #plan .blk.pat{flex:var(--u) 1 auto;min-height:34px;padding:2px 6px}#plan .blk.pat .nm{font-size:.78rem;line-height:1.15}#plan .pat .rg{font-size:.68rem;line-height:1.15}}
+  #plan .blk.pat{flex:var(--u) 1 auto;min-height:24px;padding:1px 6px}#plan .blk.pat .nm{font-size:.78rem;line-height:1.15}#plan .pat .rg{font-size:.68rem;line-height:1.15}}
 @media (max-height:520px) and (min-width:700px){.pdet{min-height:170px}}
 
 /* 2 chords */
@@ -915,10 +915,10 @@ const secColor=(sec,on="")=>`var(--s${on}${SECCOL[sec.replace(/\s*\d+[a-z]?$/i,"
 const SECS=[];for(const t of TL){const l=SECS[SECS.length-1];if(l&&l.sec===t.sec)l.b=t.b;else SECS.push({sec:t.sec,mod:t.mod,a:t.a,b:t.b});}
 const groups=()=>VOC?SECS:TL;
 function buildPlan(id,onPick){const box=$("#"+id);box.textContent="";const big=id==="plan";
-  const block=t=>{if(big){const btn=el("button",{class:"blk pat",style:`--u:${units(t.a,t.b)};--c:${colorOf(t.mod)};--o:${onOf(t.mod)}`,title:`${fullName(t)}, bars ${t.a}–${t.b}`,onclick:()=>onPick(t)},el("span",{class:"nm"},t.nm),el("span",{class:"rg"},t.a===t.b?String(t.a):`${t.a}–${t.b}`));(t.els??={})[id]={btn,br:btn};return btn;}
+  const block=t=>{if(big){const btn=el("button",{class:"blk pat",style:`--u:${units(t.a,t.b)};--c:${colorOf(t.mod)};--o:${onOf(t.mod)}`,title:`${fullName(t)}, bars ${t.a}–${t.b}`,onclick:()=>onPick(t)},el("span",{class:"nm"},t.nm));(t.els??={})[id]={btn,br:btn};return btn;}
     const br=el("div",{class:"bricks"});for(let b=t.a;b<=t.b;b++)br.append(el("span",{style:`--u:${lenOf(b)}`},String(b)));
     const btn=el("button",{class:"blk",style:`--u:${units(t.a,t.b)};--c:${colorOf(t.mod)};--o:${onOf(t.mod)}`,title:`${fullName(t)}, bars ${t.a}–${t.b}`,onclick:()=>onPick(t)},el("span",{class:"nm"},t.nm),br);(t.els??={})[id]={btn,br};return btn;};
-  const sec=n=>{const bl=TL.filter(t=>t.sec===n);const box2=el("div",{class:big?"sec box":"sec",style:`--u:${units(bl[0].a,bl[bl.length-1].b)};--sc:${secColor(n)};--so:${secColor(n,"o")}`},big?el("button",{class:"sl secbtn",title:`All of ${n}`,onclick:()=>selPart({kind:"sec",sec:n})},el("span",{class:"sn"},n),el("span",{class:"sr"},bl[0].a===bl[bl.length-1].b?String(bl[0].a):`${bl[0].a}–${bl[bl.length-1].b}`)):el("div",{class:"sl"},n),el("div",{class:"blocks"},bl.map(block)));if(big)SECBOX[n]=box2;return box2;};
+  const sec=n=>{const bl=TL.filter(t=>t.sec===n);const box2=el("div",{class:big?"sec box":"sec",style:`--u:${units(bl[0].a,bl[bl.length-1].b)};--sc:${secColor(n)};--so:${secColor(n,"o")}`},big?el("button",{class:"sl secbtn",title:`All of ${n}, bars ${bl[0].a}–${bl[bl.length-1].b}`,onclick:()=>selPart({kind:"sec",sec:n})},el("span",{class:"sn"},n)):el("div",{class:"sl"},n),el("div",{class:"blocks"},bl.map(block)));if(big)SECBOX[n]=box2;return box2;};
   /* rows of the plan; with padRows each row is padded to the longest so a bar is the same width everywhere */
   const secU=n=>{const bl=TL.filter(t=>t.sec===n);return units(bl[0].a,bl[bl.length-1].b);},most=Math.max(...ROWS.map(r=>r.reduce((a,n)=>a+secU(n),0)));
   box.append(...ROWS.map((r,i)=>{const pad=D.padRows?most-r.reduce((a,n)=>a+secU(n),0):0;return el("div",{class:i===0&&D.introRow?"introrow":"lap"},r.map(sec),pad>0?el("div",{class:"sec pad",style:`--u:${pad}`,"aria-hidden":"true"}):null);}));}
@@ -943,7 +943,7 @@ function fitNames(mini){for(const s of ROWS.flat())SECBOX[s].querySelector(".sn"
     const core=t.nm.replace(/^((the|to|a|an)\s+)+/i,""),ini=core.split(/\s+/).map(x=>x[0].toUpperCase()).join("");
     nm.textContent=[t.nm,core[0].toUpperCase()+core.slice(1),ini,ini[0]].find(x=>MEAS.measureText(x).width<=w)||"";}}
 /* the map's share of the tab in %, remembered on this device for all songs, separately for each screen shape */
-const SPLIT0={beside:33,top:28,tall:27},SPLIT=(()=>{try{return JSON.parse(localStorage.getItem("bs_split"))||{};}catch{return{};}})();let SHAPE="";
+const SPLIT0={beside:33,top:24,tall:21},SPLIT=(()=>{try{return JSON.parse(localStorage.getItem("bs_split"))||{};}catch{return{};}})();let SHAPE="";
 const splitOf=m=>{const v=+SPLIT[m];return v>=10&&v<=65?v:SPLIT0[m];};
 function setSplit(v){arrangePlan();if(!SHAPE)return;if(v==null)delete SPLIT[SHAPE];else SPLIT[SHAPE]=v;try{localStorage.setItem("bs_split",JSON.stringify(SPLIT));}catch{}arrangePlan();}
 $("#split").addEventListener("input",e=>setSplit(+e.target.value));$("#splitReset").addEventListener("click",()=>setSplit(null));
@@ -955,7 +955,7 @@ function arrangePlan(){const W=document.body.clientWidth,H=document.body.clientH
 function layPlan(mode,H,mini){const P=$("#parts"),box=$("#plan"),secs=ROWS.flat(),space=(H-$("header").offsetHeight-40)*(mode==="beside"?1:splitOf(mode)/100),low=mini?24:34;
   const max=Math.max(1,Math.floor((space+4)/low));let rows=mode==="beside"?secs.map(s=>[s]):ROWS;
   if(mode&&rows.length>max&&(mini||mode!=="beside")){
-    const size=secs.map(s=>TL.filter(t=>t.sec===s).reduce((a,t)=>a+(mini?units(t.a,t.b):VOC?0:t.nm.length+8),mini?16:s.length+(VOC?9:2))),memo={};/* the split whose fullest row is the least full */
+    const size=secs.map(s=>TL.filter(t=>t.sec===s).reduce((a,t)=>a+(mini?units(t.a,t.b):VOC?0:t.nm.length+2),mini?16:s.length+2)),memo={};/* the split whose fullest row is the least full */
     const best=(i,k)=>memo[i+","+k]??=(()=>{if(k===1)return{m:size.slice(i).reduce((a,b)=>a+b,0),cut:[secs.length]};let w=0,b=null;for(let j=i+1;j<=secs.length-k+1;j++){w+=size[j-1];const q=best(j,k-1),m=Math.max(w,q.m);if(!b||m<b.m)b={m,cut:[j,...q.cut]};}return b;})();
     let i=0;rows=best(0,Math.min(max,secs.length)).cut.map(j=>secs.slice(i,i=j));}
   const tight=!!mode&&(space-(rows.length-1)*4)/rows.length<52,key=mode+tight+mini+VOC+rows.map(r=>r.length);
