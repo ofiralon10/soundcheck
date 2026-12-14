@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.365';
+const VERSION='0.366';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,10 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.366':[
+    'Soundcheck now opens on the Setlist.',
+    'Coming back from the 🎓 page returns you to the page you left, with the same song open.',
+  ],
   '0.365':[
     'School page: a Loop button repeats the chosen part or pattern, with 4 ticks before each round.',
   ],
@@ -1239,8 +1243,13 @@ function bassSchoolStems(s){
   const json=JSON.stringify({p, s:list.map(x=>[x[0],x[1].slice(p.length),x[2],x[3]])});
   return btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
+let CUR_TAB='setlist'; // the tab on screen (set by App)
+// Where the school page was opened from: {id, tab}, or null on a normal launch.
+function bassSchoolReturn(){
+  try{ const v=sessionStorage.getItem('sc_bs_return'); if(!v) return null; return v[0]==='{'?JSON.parse(v):{id:v,tab:'setlist'}; }catch(_){ return null; }
+}
 function openBassSchool(s,url){
-  try{ sessionStorage.setItem('sc_bs_return',s.id); }catch(_){}
+  try{ sessionStorage.setItem('sc_bs_return',JSON.stringify({id:s.id,tab:CUR_TAB})); }catch(_){}
   const u=new URL(url,location.href); u.searchParams.set('back',location.href.split('#')[0]); if(u.origin!==location.origin) u.searchParams.set('stems',bassSchoolStems(s)); location.href=u.toString();
 }
 // Came back with the browser's Back and the page was restored as it was: nothing to reopen.
@@ -1784,7 +1793,9 @@ function App(){
   const [phase,setPhase]=useState('loading');
   const [user,setUser]=useState(null);
   const [state,setState]=useState(null);
-  const [tab,setTab]=useState(()=>{ try{ if(sessionStorage.getItem('sc_bs_return')) return 'setlist'; }catch(_){} return 'stage'; }); // back from Bass School: Setlist
+  const bsBack=useRef(undefined); if(bsBack.current===undefined) bsBack.current=bassSchoolReturn(); // back from Bass School: the same tab…
+  const [tab,setTab]=useState(()=>(bsBack.current&&bsBack.current.tab)||'setlist'); // a normal launch opens on the Setlist
+  CUR_TAB=tab;
   // Guided-tour ("Show me how to…") state. `coach` = {id, step, steps, opts} or null.
   const [coach,setCoach]=useState(null);
   const startCoach=(id,opts={})=>{ const steps=buildTour(id,opts,state); if(steps&&steps.length){ setCoach({id,opts,step:0,steps}); } };
@@ -1792,7 +1803,7 @@ function App(){
   const coachExit=()=>setCoach(null);
   const [selectedShowId,setSelectedShowId]=useState(getSavedShow);
   const pickShow=(id)=>{ setSelectedShowId(id); setSavedShow(id); };
-  const [goSongId,setGoSongId]=useState(()=>{ try{ const id=sessionStorage.getItem('sc_bs_return'); sessionStorage.removeItem('sc_bs_return'); return id||null; }catch(_){ return null; } }); // …and its song open
+  const [goSongId,setGoSongId]=useState(()=>{ try{ sessionStorage.removeItem('sc_bs_return'); }catch(_){} const b=bsBack.current; return b&&b.tab==='setlist'?b.id:null; }); // …and its song open
   const [authMsg,setAuthMsg]=useState('');
   const [sending,setSending]=useState(false);
   const [sentTo,setSentTo]=useState('');
@@ -1815,7 +1826,7 @@ function App(){
       if(unsubBoard){ unsubBoard(); unsubBoard=null; }
       inited.current=false; latestStamp=null;
       selectBoard(id);
-      setTab('stage');
+      setTab((bsBack.current&&bsBack.current.tab)||'setlist'); bsBack.current=null;
       setPhase('loading'); setState(null);
       unsubBoard=subscribeBoard(
         (data)=>{

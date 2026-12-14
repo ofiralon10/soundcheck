@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.365**.
+  to confirm a deploy landed. Current version: **0.366**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -110,7 +110,8 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
   `readinessHistory[]` as `{d:'YYYY-MM-DD', v:0-100}`, one point per day, capped at 365.
   Seeded on first `migrate()` when history is empty and songs exist.
 - `RehearsalProposal` for proposing time changes with thumbs up/down voting.
-- **Band selection → Stage tab**: choosing a band navigates to the Stage tab automatically.
+- **Launch / band selection → Setlist tab** (v0.366; was Stage). Returning from the 🎓 school page goes back to the tab it was opened
+  from (`sc_bs_return` = `{id,tab}` in sessionStorage, read once by `bassSchoolReturn()`), with that song open on the Setlist.
 
 ### Setlist tab
 - Song list with cover art thumbnails, readiness progress bars, per-instrument status cells.
