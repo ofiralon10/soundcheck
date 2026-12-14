@@ -69,6 +69,10 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   and from that line's last bar the next one is bold too (`partsHead`).
   `?who=voc` (`SINGER`, `body.singer`) = anyone who doesn't play bass: always Vocalist, no Bass/Vocalist menu, no tabs (the Chords tab goes by bass patterns).
   The 0/50/100/150/S buttons (v0.345: 150 = gain 2 through a limiter, S = only the own stem) set the vocals stem in Vocalist view (`vox`) and the bass stem in Bass view (`bass`): `myStem()`, `showLevel()`.
+- **Keys (v0.367)**: a lesson may hold `piano:{facts,legendKey,songLevels,rows,start,theme,bars,mods}` (not `keys`: that is the key-signature list). `?who=keys` or *Keys* in the menu; works like the drums
+  (`PNO` in the engine, `ky_` prefix, `<songId>_keys.json` ticks, keys stem on the level buttons). Drawn by `renderKeys`: treble + bass staff at real pitch, two voices per hand.
+  Bar format: `right hand ; its second voice | left hand`, tokens `F#3+B3+D#4:4` (16ths), `~` tied, `^` rolled, `r:2` rest; every voice must fill the bar (build.js checks).
+  Source: `tools/soundcheck/keys/<slug>.json`, made by `tools/keys-<slug>/make.py`. First song: Yellow, read from the owner's piano sheet (an arrangement: guitars in the right hand, bass line in the left).
 - **Drums (v0.344)**: a lesson may hold `drums:{facts,legendKey,songLevels,rows,start,theme,bars,mods}`; then the header menu also offers *Drums*. In that mode
   (`BS_WHO`, `DRUM`, `body.drum`) `prelude.js` puts `D.drums` in the place of the bass part, so the whole engine runs on it; changing to or from Drums reloads the page.
   Bar tokens are strokes, letters together = hit together: `K` kick, `S` snare, `X` cross-stick, `T` `M` `F` toms, `H` closed hat, `O` open hat, `P` foot hat, `R` ride, `C` crash (`KSO:2`).
