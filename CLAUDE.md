@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.367**.
+  to confirm a deploy landed. Current version: **0.368**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -451,7 +451,8 @@ The bass player's per-song learning page, opened from a 🎓 button (since v0.34
 `Bass School/BASS_SCHOOL_FOR_SOUNDCHECK.md` (section 0 first) before touching anything Bass School-related.**
 - **`bass.html`** in the repo root is ONE engine page for every song, served beside `index.html` (same sign-in).
   **It is generated — never hand-edit it**; its source and build script are on the owner's PC
-  (`D:\Claude\Soundcheck\_local\bass-school-site\tools\soundcheck\build.js`). Deploy = commit `bass.html` like the apps.
+  (`D:\Claude\Soundcheck\_local\bass-school-site\tools\soundcheck\build.js`). Deploy = commit `bass.html` like the apps,
+  and bump the app version too: the 🎓 link carries `&v=VERSION`, which is what gets phones past their cached copy (v0.368).
 - A song's lesson is **data**: a file named `*.bass.json` among the song's files (uploaded with + Add in the Bass
   section). `bassSchoolUrl` (`BASS_LESSON`) then returns `bass.html?board=&song=`; the page reads the board itself
   (lesson, stems + `sc_stem_` volumes, and the original recording = the audio file named by the lesson's `audio.file`).

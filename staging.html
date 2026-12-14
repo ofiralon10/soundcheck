@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.367';
+const VERSION='0.368';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.368':[
+    'The 🎓 page now always opens in its newest version after an update.',
+  ],
   '0.367':[
     'Keys school: keyboard players get their own notes from the 🎓 button, two staves in three levels. First song: Yellow. Other songs still open the lyrics.',
   ],
@@ -1254,7 +1257,7 @@ function bassSchoolReturn(){
 }
 function openBassSchool(s,url){
   try{ sessionStorage.setItem('sc_bs_return',JSON.stringify({id:s.id,tab:CUR_TAB})); }catch(_){}
-  const u=new URL(url,location.href); u.searchParams.set('back',location.href.split('#')[0]); if(u.origin!==location.origin) u.searchParams.set('stems',bassSchoolStems(s)); location.href=u.toString();
+  const u=new URL(url,location.href); u.searchParams.set('back',location.href.split('#')[0]); if(u.origin!==location.origin) u.searchParams.set('stems',bassSchoolStems(s)); else u.searchParams.set('v',VERSION); /* a new app version never gets the old bass.html from the browser's cache */ location.href=u.toString();
 }
 // Came back with the browser's Back and the page was restored as it was: nothing to reopen.
 window.addEventListener('pageshow',e=>{ if(e.persisted){ try{ sessionStorage.removeItem('sc_bs_return'); }catch(_){} } });
