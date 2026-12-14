@@ -52,7 +52,7 @@ header h1{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsi
 .tabs button[aria-selected="true"]{background:var(--surface-2);color:var(--ink)}
 .tabs button[aria-selected="true"] b{background:var(--accent);color:var(--accent-ink)}
 .gear{flex:none}
-.pop{position:absolute;right:max(10px,2vw);top:calc(100% + 4px);background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .18);padding:10px 14px;display:flex;flex-direction:column;gap:2px;width:min(360px,calc(100vw - 20px))}#splitCtl input,#nsizeCtl input,#lsizeCtl input{flex:1 1 0;min-width:50px;width:50px}#splitCtl>*,#nsizeCtl>*,#lsizeCtl>*{white-space:nowrap}#splitVal,#nsizeVal,#lsizeVal{font-size:.8rem}
+.pop{position:absolute;right:max(10px,2vw);top:calc(100% + 4px);background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .18);padding:10px 14px;display:flex;flex-direction:column;gap:2px;width:min(360px,calc(100vw - 20px))}#splitCtl input,#nsizeCtl input,#lsizeCtl input,#wsizeCtl input{flex:1 1 0;min-width:50px;width:50px}#splitCtl>*,#nsizeCtl>*,#lsizeCtl>*,#wsizeCtl>*{white-space:nowrap}#splitVal,#nsizeVal,#lsizeVal,#wsizeVal{font-size:.8rem}
 .facts{color:var(--muted);font-size:.85rem;margin-bottom:4px}
 .facts b{color:var(--ink)}
 .ctl{display:inline-flex;align-items:center;gap:7px;color:var(--muted);min-height:40px}
@@ -296,6 +296,7 @@ body.live #pdStaff .phl{display:none}
     <label class="ctl sw-ctl bassonly nodrum" for="mnHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="mnHl" type="checkbox" class="hlsw"> Highlights</label>
     <div class="ctl" id="splitCtl" hidden><label for="split" style="white-space:nowrap">Song map</label> <input id="split" type="range" min="10" max="65" step="1" aria-label="Song map size, the notes get the rest"><span id="splitVal" class="mono"></span><button class="btn sm" id="splitReset" title="Back to the usual size">Reset</button></div>
     <div class="ctl bassonly" id="nsizeCtl"><label for="nsize" style="white-space:nowrap">Notes size</label> <input id="nsize" type="range" min="0" max="4" step="1" aria-label="Notes size: bars in a line, 1, 2, 4, 6 or 8"><span id="nsizeVal" class="mono"></span><button class="btn sm" id="nsizeReset" title="The size that fits 4 bars in a line, when that is still readable">Reset</button></div>
+    <div class="ctl bassonly" id="wsizeCtl"><label for="wsize" style="white-space:nowrap">Lyrics size</label> <input id="wsize" type="range" min="70" max="250" step="10" aria-label="Size of the word under the clef"><span id="wsizeVal" class="mono"></span><button class="btn sm" id="wsizeReset" title="Back to the usual size">Reset</button></div>
     <div class="ctl voconly" id="lsizeCtl"><label for="lsize" style="white-space:nowrap">Lyrics size</label> <input id="lsize" type="range" min="-30" max="30" step="5" aria-label="Lyrics size, smaller fits more bars in a line"><span id="lsizeVal" class="mono"></span><button class="btn sm" id="lsizeReset" title="Back to the usual size">Reset</button></div>
     <label class="ctl" for="frm"><input id="frm" type="checkbox"> Tablet frame (4:3)</label>
   </div>
@@ -789,14 +790,14 @@ function renderStaff(box,sp,mod,same,onNote){const SP=SPX;/* kept for this line:
   if(i9&&i9.n&&held(i9.n,sp.after))half(i9,i9.cx+3,Math.max(i9.cx+14,barX(nb)/Z+5),1);
   /* click targets */
   if(onNote)for(const o of items)if(!o.rest){const r=ms("rect",{x:o.cx-9,y:o.cy-30,width:18,height:60,class:"nt","data-i":o.i},"fill:transparent");if(hlOn(o.n))mkIn(r,"title",{},null,"Watch: "+o.n.attn);}
-  const word=FIRSTW[sp.a],base=25-yMin*Z,ly=base+yMax*Z+16,rh=S.labels==="none"&&!word?base+yMax*Z+4:ly+6,H=rh+(S.tab?TABH:0);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
+  const word=FIRSTW[sp.a],base=25-yMin*Z,ly=base+yMax*Z+16,wy=Math.max(ly,base+9+wordFs()*.76),rh=S.labels==="none"&&!word?base+yMax*Z+4:Math.max(ly+6,word?wy+wordFs()*.3:0),H=rh+(S.tab?TABH:0);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
   for(const[k,v]of Object.entries({width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Bars ${sp.a} to ${sp.b}: `+sp.notes.filter(n=>n.name&&!n.silent).map(n=>pretty(n.name)).join(" ")}))svg.setAttribute(k,v);
   sp.starts.forEach((u,i)=>mk("text",{x:barX(i)+3,y:base-32*Z-4},mono+"font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
   chordNames(mk,sp,u=>xOf(u)+4,W,20);
   svg.append(gr);
   if(S.labels!=="none")for(const o of items)if(o.n&&o.first&&!o.n.ghost&&!o.n.silent&&!(tiedIn&&o===i0))mk("text",{x:o.cx*Z,y:ly,"text-anchor":"middle"},mono+`font-size:13px;font-weight:600;fill:var(--muted);opacity:${op(o)}`,labelOf(o.n));
   /* the first word of the line's first bar, under the clef */
-  if(word)lineWord(mk,word,44,LM+PAD-12,ly);
+  if(word)lineWord(mk,word,44,LM+PAD-12,wy);
   if(S.tab)drawTab(mk,sp,n=>xOf(n.s)+4,rh+10,W,same);
   const ph=mk("line",{class:"phl",x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
   if(onNote)svg.addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)onNote(+i);});
@@ -834,12 +835,12 @@ function renderDrums(box,sp,mod,same,onNote){const SP=SPX,nb=sp.starts.length,it
   for(const grp of new Set(items.filter(o=>o.grp&&o.grp.length>1).map(o=>o.grp))){const f=`fill:${ink};opacity:${Math.max(...grp.map(o=>o.O))}`,bh=(a,b,y)=>ms("rect",{x:Math.min(a,b)-.6,y,width:Math.abs(b-a)+1.3,height:3.5},f);
     bh(grp[0].sx,grp[grp.length-1].sx,BY);grp.forEach((o,k)=>{if(o.v!==1)return;const nx=grp[k+1],pv=grp[k-1];if(nx&&nx.v===1)bh(o.sx,nx.sx,BY+6);else if(!(pv&&pv.v===1))bh(o.sx,k===0?o.sx+7:o.sx-7,BY+6);});}
   if(onNote)for(const o of items)if(!o.rest)ms("rect",{x:o.cx-9,y:BY-10,width:18,height:-BY+18,class:"nt","data-i":o.i},"fill:transparent");
-  const CHH=22,base=CHH+16-(BY-11)*Z,word=FIRSTW[sp.a],low=items.some(o=>!o.rest&&o.n.hits.includes("P"))?10:2,H=base+low*Z+(word?18:4);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
+  const CHH=22,base=CHH+16-(BY-11)*Z,word=FIRSTW[sp.a],low=items.some(o=>!o.rest&&o.n.hits.includes("P"))?10:2,H=base+low*Z+(word?1.5+wordFs()*1.02:4);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
   for(const[k,v]of Object.entries({width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Bars ${sp.a} to ${sp.b}: `+sp.notes.map(n=>n.name).join(", ")}))svg.setAttribute(k,v);
   sp.starts.forEach((u,i)=>mk("text",{x:barX(i)+3,y:CHH+11},"font-family:var(--f-mono);font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
   chordNames(mk,sp,u=>xOf(u)+4,W,20);/* a row of its own above the beams (CHH) */
   svg.append(gr);
-  if(word)lineWord(mk,word,34.5,LM+PAD-6,H-5);/* the first word of the line's first bar */
+  if(word)lineWord(mk,word,34.5,LM+PAD-6,H-wordFs()*.3);/* the first word of the line's first bar */
   const ph=mk("line",{class:"phl",x1:-10,x2:-10,y1:0,y2:H},"stroke:var(--ink);stroke-width:2;pointer-events:none");
   if(onNote)svg.addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)onNote(+i);});
   box.append(svg);return{ph,box,xOf,end:barX(nb),y0:base-32*Z,y1:base};}
@@ -847,9 +848,14 @@ const drawStaff=(...a)=>DRUM?renderDrums(...a):renderStaff(...a);
 /* ============ the vocalist's line: chords, bar lines, and the lyrics where the staff would be ============
    Hebrew runs from right to left, and so do the bars, the chords and the marker. f = {n bars, sp px a 16th, fs letter size} */
 const LFONT='"Source Sans 3",Heebo,system-ui,sans-serif',WW=new Map();
-/* the opening word of a line of notes: red, bold, centred under the clef (cx); a word too wide for that starts at the edge instead */
-function lineWord(mk,word,cx,room,y){const fs=16*Math.min(1,room/wordW(word,16)),w=wordW(word,fs);
-  mk("text",{x:Math.max(cx,w/2+2).toFixed(1),y,class:"lw","text-anchor":"middle",direction:RTL?"rtl":"ltr"},`font-family:${LFONT};font-size:${fs.toFixed(1)}px;font-weight:700;fill:var(--chord)`,word);}
+/* the opening word of a line of notes: red, bold, centred under the clef (cx), at the size picked in the menu. A word too wide for that
+   gets narrower letters; then it may use all the room before the first note; only then does it get smaller */
+const WSIZE=(()=>{try{return JSON.parse(localStorage.getItem("bs_wsize"))||{};}catch{return{};}})(),wordFs=()=>16*Math.max(70,Math.min(250,WSIZE[SHAPE||"phone"]||100))/100;
+function lineWord(mk,word,cx,room,y){const mid=2*(cx-2);let fs=wordFs(),w=wordW(word,fs),k=Math.min(1,mid/w);
+  if(k<.7)k=Math.min(.7,room/w);if(k<.55){fs*=k/.55;k=.55;w=wordW(word,fs);}
+  mk("text",{transform:`translate(${Math.max(cx,w*k/2+2).toFixed(1)} ${y.toFixed(1)})`+(k<.995?` scale(${k.toFixed(3)} 1)`:""),class:"lw","text-anchor":"middle",direction:RTL?"rtl":"ltr"},`font-family:${LFONT};font-size:${fs.toFixed(1)}px;font-weight:700;fill:var(--chord)`,word);}
+function setWsize(v){const k=SHAPE||"phone";if(!v||v===100)delete WSIZE[k];else WSIZE[k]=v;try{localStorage.setItem("bs_wsize",JSON.stringify(WSIZE));}catch{}
+  cancelAnimationFrame(NSRAF);NSRAF=requestAnimationFrame(()=>{const b=$("#pdStaff"),r=b.scrollTop/(b.scrollHeight||1);drawLines();b.scrollTop=r*b.scrollHeight;});}
 function wordW(t,fs){if(!t)return 0;let w=WW.get(t);if(w==null){CHM.font="700 40px "+LFONT;w=CHM.measureText(t).width/40;WW.set(t,w);}return w*fs;}
 /* VM: the room before the first bar line, for the colour and for the beginning of a word that was cut by the end of the line before */
 const VPAD=20,vmOf=fs=>19.6+(PIECES.some(q=>q.cont)?fs*2:0),vocW=(n,f)=>vmOf(f.fs)+n*(16*f.sp+VPAD)+6;
@@ -1011,11 +1017,12 @@ const EVEN=[16,14,12,10,8,6,4,2];/* bars in a line: the most that fit */
 let NSRAF=0;function setNsize(v){const k=SHAPE||"phone";if(v==null)delete NSIZE[k];else NSIZE[k]=v;try{localStorage.setItem("bs_nbars",JSON.stringify(NSIZE));}catch{}
   cancelAnimationFrame(NSRAF);NSRAF=requestAnimationFrame(()=>{const b=$("#pdStaff"),r=b.scrollTop/(b.scrollHeight||1);drawLines();b.scrollTop=r*b.scrollHeight;});}
 $("#nsize").addEventListener("input",e=>setNsize(NBARS[+e.target.value]));$("#nsizeReset").addEventListener("click",()=>setNsize(null));
+$("#wsize").addEventListener("input",e=>setWsize(+e.target.value));$("#wsizeReset").addEventListener("click",()=>setWsize(0));
 $("#lsize").addEventListener("input",e=>setLsize(+e.target.value));$("#lsizeReset").addEventListener("click",()=>setLsize(0));
 /* lines of a few bars, starting again at each pattern; every line the same scale. The selected part comes first, then the rest of the song, faded */
 function drawLines(){const box=$("#pdStaff"),cw=box.clientWidth-10;if(!PSEL||cw<=0)return;PW=box.clientWidth;box.textContent="";PLINES=[];PCUR=null;
   const L=PLVL,F=VOC?vocFit(cw):noteFit(cw,L),n=F.n;
-  if(VOC){$("#lsize").value=F.set;$("#lsizeVal").textContent=`${F.set>0?"+":""}${F.set}% · ${n} bar${n>1?"s":""}`;$("#lsizeReset").disabled=!F.set;}else{
+  if(VOC){$("#lsize").value=F.set;$("#lsizeVal").textContent=`${F.set>0?"+":""}${F.set}% · ${n} bar${n>1?"s":""}`;$("#lsizeReset").disabled=!F.set;}else{const ws=WSIZE[SHAPE||"phone"];$("#wsize").value=ws||100;$("#wsizeVal").textContent=(ws||100)+"%";$("#wsizeReset").disabled=!ws;
   $("#nsize").value=NBARS.indexOf(n);$("#nsize").setAttribute("aria-valuetext",`${n} bars in a line`);$("#nsizeVal").textContent=`${n} bar${n>1?"s":""} a line`;$("#nsizeReset").disabled=F.set==null;}
   if(VOC&&!PIECES.length)box.append(el("div",{class:"nolyr"},"This song has no timed lyrics yet, so only the chords are shown."));
   SPX=F.sp;try{for(const t of groups()){if(t.a<PSEL.a)continue;
