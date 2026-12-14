@@ -131,13 +131,13 @@ main{flex:1;min-height:0;padding:8px max(8px,1.6vw)}
 @media (max-width:900px){.scback .scl{display:none}.scback .scs{display:inline}}@media (max-width:600px){.scback .scs{display:none}.scback{padding-inline:12px}}
 /* the control stripe: one line at every width. .pick = a short label over a real menu */
 .pick{position:relative;flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:50px;min-height:40px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);line-height:1.15}.pick[hidden]{display:none}
-.pick b{font:600 .95rem var(--f-mono);white-space:nowrap}.pick small{font-size:.66rem;color:var(--muted)}.pick select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px}.pick:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.pick b{font:600 .95rem var(--f-mono);white-space:nowrap}.pick small{font-size:.66rem;color:var(--muted)}.pick select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px}.pick.loop{font:inherit;line-height:1.15;color:var(--ink);cursor:pointer;gap:1px}.pick.loop svg{width:18px;height:18px;fill:currentColor;pointer-events:none}.pick.loop small{pointer-events:none}.pick.loop[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pick.loop[aria-pressed=true] small{color:inherit}.pick:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 .prow .seg{flex-wrap:nowrap;flex:none}.plays button{width:46px;padding:0;display:inline-flex;align-items:center;justify-content:center}.plays svg{width:24px;height:24px;fill:currentColor;pointer-events:none}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}.prow .plays #ppSong{background:#1B8A4B;color:#fff}
 .bassmix{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .bassmix .seg button{padding:4px 9px;min-height:40px;font-size:.88rem}
 @container (max-width:760px){body:not(.live) #pdBars,.bassmix .small{display:none}}
 @container (max-width:620px){body:not(.live) .prow .grow{display:none}body:not(.live) .prow h3{flex:1 1 0}}
-@container (max-width:470px){body:not(.live):not(.voc) .prow:has(#pdBass:not([hidden])) h3{display:none}.prow>.plays,.prow>.bassmix{flex:1 1 0}.prow>.bassmix{flex-grow:1.25}.prow .bassmix .seg{flex:1 1 0}.prow .seg button{flex:1 1 0;width:auto;padding:0!important}.pick{min-width:42px;padding:0 3px}}
+@container (max-width:470px){body:not(.live) .prow:has(#pdBass:not([hidden])) h3{display:none}.prow>.plays,.prow>.bassmix{flex:1 1 0}.prow>.bassmix{flex-grow:1.25}.prow .bassmix .seg{flex:1 1 0}.prow .seg button{flex:1 1 0;width:auto;padding:0!important}.pick{min-width:38px;padding:0 2px}.prow .bassmix .seg button{font-size:.8rem}}
 :root{--hl:#FFE14D}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hl:rgba(255,212,0,.42)}}:root[data-theme="dark"]{--hl:rgba(255,212,0,.42)}
 input.hlsw{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s;flex:none}
 input.hlsw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
@@ -263,7 +263,7 @@ body.bsload>header,body.bsload>main{display:none}#bsMsg{margin:auto;max-width:34
 /* Rehearsal live: no map, no players; the notes get the screen and the live bar sits under them */
 #lvGo{white-space:nowrap;flex:none}#lvGo.on{border-color:var(--bad);color:var(--bad)}body.partsonly #lvGo{margin-left:auto}body.partsonly #lvGo:not([hidden])+.gear{margin-left:0}
 body.live{height:100dvh!important;overflow:hidden!important}body.live main{flex:1 1 0!important;min-height:0;padding-bottom:4px}body.live .panel{height:100%!important;overflow:hidden!important;padding:6px 8px}
-body.live #plan,body.live .prow .seg,body.live #pdSync,body.live #pdBass,body.live #splitCtl,body.live #parts .prow .grow{display:none!important}body.live .prow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.live .prow>*{flex:none}
+body.live #plan,body.live .prow .seg,body.live #pdSync,body.live #pdLoop,body.live #pdBass,body.live #splitCtl,body.live #parts .prow .grow{display:none!important}body.live .prow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.live .prow>*{flex:none}
 body.live .pdet{position:relative;flex:1 1 0!important;min-height:0!important}body.live .pstaff{flex:1 1 0!important;min-height:0!important;max-height:none!important;position:relative;overflow-anchor:none;scroll-behavior:auto}
 .lvbar{fill:var(--hl);opacity:.38;pointer-events:none}
 #liveBar{flex:none;background:var(--surface);border-top:1px solid var(--line);padding:5px max(8px,1.6vw) calc(5px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px}
@@ -305,7 +305,7 @@ body.live #pdStaff .phl{display:none}
 <main>
 <section class="panel" id="parts" role="tabpanel" aria-label="The parts">
   <div class="laps" id="plan"></div>
-  <div class="pdet" id="pdet"><div class="prow"><h3 id="pdTitle"></h3><span class="muted" id="pdBars"></span><span class="grow"></span><span class="pick bassonly" title="Level: how much of the part to show"><b id="pdLvlT"></b><select id="pdLvl" aria-label="Level"></select></span><div class="seg plays" role="group" aria-label="Play"><button id="ppPat" class="bassonly"></button><button id="ppPart"></button><button id="ppSong"></button></div><span class="bassmix" id="pdBass" hidden><span class="small muted">Bass</span><span class="seg" role="group"><button data-b="0">M</button><button data-b="50">0.5</button><button data-b="100">1</button><button data-b="150">1.5</button><button data-b="S">S</button></span></span><span class="pick sync" id="pdSync" hidden title="If the marker reaches the beat before or after you hear it, change it here"><small>Sync</small><b id="syVal"></b><select id="sySel" aria-label="Sync: move the marker, in milliseconds"></select></span><button class="btn bassonly" id="pdLearn">Learn →</button></div><div class="pstaff" id="pdStaff" tabindex="0" aria-label="The notes or lyrics of the selected part"></div></div>
+  <div class="pdet" id="pdet"><div class="prow"><h3 id="pdTitle"></h3><span class="muted" id="pdBars"></span><span class="grow"></span><span class="pick bassonly" title="Level: how much of the part to show"><b id="pdLvlT"></b><select id="pdLvl" aria-label="Level"></select></span><div class="seg plays" role="group" aria-label="Play"><button id="ppPat" class="bassonly"></button><button id="ppPart"></button><button id="ppSong"></button></div><button class="pick loop" id="pdLoop" type="button" aria-pressed="false" title="Loop: repeat the chosen part or pattern, with 4 ticks before each round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 1.5l5 4.5-5 4.5V7.500H7A2.500 2.500 0 0 0 4.500 10v2h-3v-2A5.500 5.500 0 0 1 7 4.500h10zM7 22.500l-5-4.500 5-4.500v3h10a2.500 2.500 0 0 0 2.500-2.500v-2h3v2a5.500 5.500 0 0 1-5.500 5.500H7z"/></svg><small>Loop</small></button><span class="bassmix" id="pdBass" hidden><span class="small muted">Bass</span><span class="seg" role="group"><button data-b="0">M</button><button data-b="50">0.5</button><button data-b="100">1</button><button data-b="150">1.5</button><button data-b="S">S</button></span></span><span class="pick sync" id="pdSync" hidden title="If the marker reaches the beat before or after you hear it, change it here"><small>Sync</small><b id="syVal"></b><select id="sySel" aria-label="Sync: move the marker, in milliseconds"></select></span><button class="btn bassonly" id="pdLearn">Learn →</button></div><div class="pstaff" id="pdStaff" tabindex="0" aria-label="The notes or lyrics of the selected part"></div></div>
 </section>
 
 <section class="panel" id="chords" role="tabpanel" aria-label="The chords" hidden>
@@ -1059,7 +1059,7 @@ let BASS=lsGet("bass",100),VOX=lsGet("vox",100);/* the level buttons: the bass s
 const myStem=()=>VOC?"vocals":DRUM?"drums":"bass",myLevel=()=>VOC?VOX:BASS;
 /* one audio context, made (or woken) during the press itself so the browser lets it play */
 let MIXCTX=null;const mixCtx=()=>{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!MIXCTX)MIXCTX=new AC();if(MIXCTX.state!=="running")MIXCTX.resume().catch(()=>{});return MIXCTX;};
-async function loadRec(src){const res=await fetch(src);if(!res.ok)throw new Error("load");const a=new Audio(URL.createObjectURL(await res.blob()));/* the whole file in memory, so any bar can be jumped to */
+async function loadRec(src){const res=await fetch(src);if(!res.ok)throw new Error("load");const a=new Audio(URL.createObjectURL(await res.blob()));a.hush=(v,dt=0)=>{clearTimeout(a._h);if(dt>.02)a._h=setTimeout(()=>{a.muted=v;},dt*1000);else a.muted=v;};/* the whole file in memory, so any bar can be jumped to */
   if(a.readyState<1)await new Promise((ok,no)=>{a.addEventListener("loadedmetadata",ok,{once:true});a.addEventListener("error",()=>no(new Error("load")),{once:true});});return a;}
 /* small speakers: a phone or tablet hardly plays anything below 250 Hz, where most of the bass is. The ear hears a low note from its overtones alone, so they are
    made here: even the level out, bend the wave hard, keep only what a small speaker can play. Returns the node to connect on */
@@ -1075,7 +1075,7 @@ async function makeMix(stems){const lead=stems.find(s=>s.cat!=="bass")||stems[0]
   let out=null;if(ctx){out=ctx.createGain();out.gain.value=.85;const lim=ctx.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;out.connect(lim).connect(ctx.destination);}
   const ch=stems.map(s=>{const a=new Audio();if(ctx)a.crossOrigin="anonymous";a.preload="auto";a.src=s.url;let g=null,x=null;
     if(ctx){g=ctx.createGain();const n=ctx.createMediaElementSource(a);n.connect(g).connect(out);if(s.cat==="bass"){x=ctx.createGain();smallFx(ctx,n).connect(x).connect(g);}}return{a,g,x,s};});
-  const M=ch.find(c=>c.s===lead);let want=false,going=false,hold=0,iv=0;
+  const M=ch.find(c=>c.s===lead);let want=false,going=false,hold=0,iv=0,hushT=0;
   /* the own part at its level, the others as set in Soundcheck (80 there = as recorded). 150% is twice the signal (+6 dB): half as much again (+3.5 dB) is hard
      to hear in a full mix. S = solo: only the own part, as recorded. Without the audio context a volume can't go past full, so there all are scaled down instead */
   const levels=()=>{const lv=myLevel(),raw=ch.map(c=>c.s.cat===myStem()?(lv==="S"?1:lv>100?2:lv/100):lv==="S"||c.s.mut?0:c.s.vol/80),k=ctx?1:1/Math.max(1,...raw);
@@ -1090,6 +1090,9 @@ async function makeMix(stems){const lead=stems.find(s=>s.cat!=="bass")||stems[0]
   for(const c of ch)c.a.addEventListener("waiting",()=>{if(want&&!going)go(M.a.currentTime);});/* one stem ran out of data: wait for it, all together */
   return{get currentTime(){return M.a.currentTime;},set currentTime(t){if(want)go(t);else for(const c of ch)c.a.currentTime=t;},
     get paused(){return!want;},get ended(){return M.a.ended;},levels,
+    /* silence (v) or sound again, dt seconds from now */
+    hush(v,dt=0){clearTimeout(hushT);if(out){const t=ctx.currentTime+Math.max(0,dt);out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setTargetAtTime(v?0:.85,t,.006);}
+      else{const f=()=>{for(const c of ch)c.a.muted=v;};if(dt>.02)hushT=setTimeout(f,dt*1000);else f();}},
     async play(){want=true;clearInterval(iv);iv=setInterval(drift,500);await go(M.a.currentTime);},
     pause(){want=false;hold++;going=false;clearInterval(iv);for(const c of ch)c.a.pause();}};}
 const Player=(()=>{const A0=typeof AUDIO==="object"?AUDIO:null,A=A0&&(STEMS||A0.src)?A0:null,btns={pat:$("#ppPat"),part:$("#ppPart"),song:$("#ppSong")},SV=p=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`,TRI="M8 2.5l10 6.2-10 6.2z",/* one block = this pattern, three = the whole part, green = the song */
@@ -1106,31 +1109,50 @@ const Player=(()=>{const A0=typeof AUDIO==="object"?AUDIO:null,A=A0&&(STEMS||A0.
     g.querySelectorAll("button").forEach(b=>{const solo=b.dataset.b==="S";const t=solo?`Solo: only the ${n.toLowerCase()}`:b.dataset.b==="0"?`Mute the ${n.toLowerCase()}`:`${n} level × ${b.dataset.b/100}`;b.setAttribute("aria-label",t);b.title=t;b.setAttribute("aria-pressed",String(b.dataset.b===String(myLevel())));});if(au&&au.levels)au.levels();}
   $("#pdBass").addEventListener("click",e=>{const b=e.target.closest("button[data-b]");if(!b)return;const v=b.dataset.b==="S"?"S":+b.dataset.b;if(VOC)lsSet("vox",VOX=v);else lsSet("bass",BASS=v);showLevel();});
   const barAt=u=>{let b=TL[0].a;while(b<LAST_BAR&&START[b+1]<=u)b++;return b;};
-  let mode=null,on=false,resume=null,R=null,au=null,raf=0,busy=false,lastU=null,tok=0,cue=null,again=null;/* cue: a spot tapped while nothing plays */
-  function sync(){for(const[k,b]of Object.entries(btns)){const h=k===mode&&on;if(b._h!==h){b._h=h;b.innerHTML=h?PAUSE:LBL[k];}b.setAttribute("aria-label",h?"Pause":"Play "+NAME[k].toLowerCase());b.setAttribute("aria-pressed",String(k===mode&&on));b.title=TIP[k]+(k==="song"?". Double-tap or hold: from the start of the song":". Double-tap or hold: from the beginning");}
-    btns.pat.disabled=!PSEL||PSEL.kind!=="pat";}
-  function at(u){lastU=u;if(u>=R.end-.02){stop();return;}
+  let mode=null,on=false,resume=null,R=null,au=null,raf=0,busy=false,lastU=null,tok=0,cue=null,again=null,LOOP=false,CI=null,lat=.06;/* cue: a spot tapped while nothing plays */
+  function sync(){for(const[k,b]of Object.entries(btns)){const h=on&&(k===mode||LOOP&&k==="song");if(b._h!==h){b._h=h;b.innerHTML=h?PAUSE:LBL[k];}b.setAttribute("aria-label",h?"Pause":"Play "+NAME[k].toLowerCase());b.setAttribute("aria-pressed",String(h));b.title=k==="song"&&LOOP?"Play the chosen part or pattern in a loop":TIP[k]+(k==="song"?". Double-tap or hold: from the start of the song":". Double-tap or hold: from the beginning");}
+    btns.pat.disabled=!PSEL||PSEL.kind!=="pat";$("#pdLoop").setAttribute("aria-pressed",String(LOOP));}
+  /* Loop: the chosen part or pattern again and again, with 4 ticks before each round */
+  const loopKind=()=>PSEL.kind==="pat"?"pat":"part",round=()=>{if(A)countIn(R.start);else start(mode,null,true).catch(()=>stop());};
+  /* the 4 ticks, a beat apart at the tempo of what comes next. The recording already runs under them, silent, so the music enters exactly on the beat;
+     near the start of the file there is no room for that, and a clock counts instead until the recording has to start */
+  function countIn(u){const T=Math.max(0,tOf(u)+SY/1000),d=Math.max(.2,(tOf(u+16)-tOf(u))/4),v0=T-4*d-.12;au.hush(true);au.pause();au.currentTime=Math.max(0,v0);lastU=u;
+    CI={u,T,d,v0,k:0,p0:performance.now(),run:v0>=0,go:false,open:false};partsHead(u,R.end);if(CI.run)roll();}
+  function roll(){const my=tok;CI.go=true;CI.pT=performance.now();au.play().catch(()=>{if(my===tok)stop();});}
+  function counting(){const c=CI,now=performance.now(),cur=au.currentTime,s0=Math.max(0,c.v0);
+    if(c.go&&!c.lat&&cur>s0+.005){c.lat=true;lat=Math.max(0,Math.min(.4,(now-c.pT)/1000-(cur-s0)));}
+    const pos=c.run||c.lat&&cur>c.T?cur:c.v0+(now-c.p0)/1000;if(!c.go&&pos>=-lat)roll();
+    const x=mixCtx();while(c.k<4&&c.T-(4-c.k)*c.d-pos<.1){if(x)tickAt(x,x.currentTime+Math.max(0,c.T-(4-c.k)*c.d-pos),c.k===0);c.k++;}
+    if(!c.open&&c.T-.03-pos<.08){c.open=true;au.hush(false,Math.max(0,c.T-.03-pos));}
+    if(c.go&&c.lat&&pos>=c.T-.005)CI=null;}
+  function tickAt(x,t,acc){const o=x.createOscillator(),g=x.createGain();o.frequency.value=acc?1500:1000;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.9:.6,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(g).connect(x.destination);o.start(t);o.stop(t+.07);}
+  function setLoop(v){LOOP=v;if(v&&A)mixCtx();
+    if(v&&on&&mode==="song"){mode=loopKind();const r=rangeFor(mode);R={start:START[r.a],end:START[r.b+1]};if(!A)relevel();}/* the song was playing: stay in the part it is in now */
+    sync();}
+  $("#pdLoop").addEventListener("click",()=>setLoop(!LOOP));
+  function at(u){lastU=u;if(u>=R.end-.02){if(LOOP&&mode!=="song")round();else stop();return;}
     if(mode==="song"&&PSEL&&u>=R.start&&(u>=START[PSEL.b+1]||u<START[PSEL.a])){const t=blkAt(barAt(u));if(t)selPart(PSEL.kind==="pat"?{kind:"pat",t}:{kind:"sec",sec:t.sec},true);}
     partsHead(Math.max(u,R.start),R.end);}
   const inView=()=>{const b=$("#pdStaff").getBoundingClientRect();if(b.top<0||b.bottom>innerHeight)$("#pdStaff").scrollIntoView({block:"nearest",behavior:"smooth"});};
-  function stop(){tok++;const was=on;on=false;resume=null;mode=null;cue=null;if(au)au.pause();if(A)Wake.off();cancelAnimationFrame(raf);if(was&&!A)Snd.stop();partsHead(null);sync();}
-  function pause(){if(!on)return;tok++;on=false;resume=lastU;if(au)au.pause();if(A)Wake.off();if(!A)Snd.stop();cancelAnimationFrame(raf);sync();}
+  function stop(){tok++;const was=on;on=false;resume=null;mode=null;cue=null;CI=null;if(au){au.pause();au.hush(false);}if(A)Wake.off();cancelAnimationFrame(raf);if(was&&!A)Snd.stop();partsHead(null);sync();}
+  function pause(){if(!on)return;tok++;on=false;if(CI){cue=CI.u;resume=null;CI=null;}else resume=lastU;if(au){au.pause();au.hush(false);}if(A)Wake.off();if(!A)Snd.stop();cancelAnimationFrame(raf);sync();}
   const rangeFor=m=>{const sec=PSEL.kind==="pat"?PSEL.t.sec:PSEL.sec,ts=TL.filter(q=>q.sec===sec);
     return m==="pat"?{a:PSEL.t.a,b:PSEL.t.b}:m==="part"?{a:ts[0].a,b:ts[ts.length-1].b}:{a:PSEL.a,b:LAST_BAR};};
-  async function start(m,from){if(!PSEL)return;if(m==="part"&&PSEL.kind==="pat")selPart({kind:"sec",sec:PSEL.t.sec},true);/* show the whole part */
+  async function start(m,from,count){if(!PSEL)return;if(m==="part"&&PSEL.kind==="pat")selPart({kind:"sec",sec:PSEL.t.sec},true);/* show the whole part */
     const r=rangeFor(m),my=++tok;mode=m;R={start:START[r.a],end:START[r.b+1]};lastU=from??R.start;
     if(A){if(!au){{const b=btns[m];b._h=null;b.innerHTML=WAIT;b.setAttribute("aria-label","Loading");}au=STEMS?await makeMix(STEMS):await loadRec(A.src);}
        if(my!==tok)return;
-      au.currentTime=Math.max(0,tOf(from??R.start)+SY/1000);await au.play();if(my!==tok){au.pause();return;}on=true;sync();Wake.on();inView();
-      const fr=()=>{if(my!==tok||au.paused)return;if(au.ended){stop();return;}at(uOf(au.currentTime-SY/1000));raf=requestAnimationFrame(fr);};raf=requestAnimationFrame(fr);}
+      CI=null;if(count){if(!au.ok){au.hush(true);await au.play();au.pause();if(my!==tok)return;}on=true;countIn(from??R.start);}/* the first play belongs to the press itself, or a phone may refuse it */
+      else{au.hush(false);au.currentTime=Math.max(0,tOf(from??R.start)+SY/1000);await au.play();if(my!==tok){au.pause();return;}on=true;}au.ok=true;sync();Wake.on();inView();
+      const fr=()=>{if(my!==tok)return;if(CI){counting();raf=requestAnimationFrame(fr);return;}if(au.paused)return;if(au.ended){if(LOOP&&mode!=="song"){round();raf=requestAnimationFrame(fr);}else stop();return;}at(uOf(au.currentTime-SY/1000));raf=requestAnimationFrame(fr);};raf=requestAnimationFrame(fr);}
     else{const strs=[];for(let bar=r.a;bar<=r.b;bar++)strs.push(lvBar(blkAt(bar),PLVL,bar));
-      inView();Snd.play(span(r.a,r.b,strs),{from:from!=null?from-R.start:0,onPos:u=>{if(my===tok&&u>=0)at(R.start+u);},onStop:()=>{if(my===tok){on=false;mode=null;resume=null;partsHead(null);sync();}}});on=true;sync();}}
+      inView();Snd.play(span(r.a,r.b,strs),{from:from!=null?from-R.start:0,countIn:!!count&&!(from>R.start),onPos:u=>{if(my===tok&&u>=0)at(R.start+u);},onStop:()=>{if(my===tok){on=false;mode=null;resume=null;partsHead(null);sync();}}});on=true;sync();}}
   const inRange=(k,u)=>{const r=rangeFor(k);return u>=START[r.a]&&u<START[r.b+1];};
   /* a press: play / pause / continue (from a tapped spot if there is one); fresh = from the beginning */
-  async function press(k,fresh){if(A&&STEMS)mixCtx();if(busy){if(fresh)again=k;return;}if(!PSEL)return;if(!fresh&&mode===k&&on){pause();return;}
+  async function press(k,fresh){if(A&&(STEMS||LOOP))mixCtx();if(LOOP&&PSEL&&k==="song")k=loopKind();if(busy){if(fresh)again=k;return;}if(!PSEL)return;if(!fresh&&mode===k&&on){pause();return;}
     const cont=!fresh&&mode===k&&resume!=null,from=fresh?null:cont?resume:cue!=null&&inRange(k,cue)?cue:null;if(!cont)stop();resume=null;busy=true;
     if(fresh&&k==="song")selPart(PSEL.kind==="pat"?{kind:"pat",t:TL[0]}:{kind:"sec",sec:TL[0].sec},true);/* Song, from the very start */
-    try{await start(k,from);}catch(e){stop();const t=el("div",{class:"toast",role:"alert"},"Couldn't load the song. Check the internet connection.");document.body.append(t);setTimeout(()=>t.remove(),4000);}finally{busy=false;}
+    try{await start(k,from,LOOP&&!cont);}catch(e){stop();const t=el("div",{class:"toast",role:"alert"},"Couldn't load the song. Check the internet connection.");document.body.append(t);setTimeout(()=>t.remove(),4000);}finally{busy=false;}
     if(again){const a=again;again=null;press(a,true);}}
   /* double-tap (two presses within 0.4 s) or hold (0.6 s): back to the beginning */
   for(const[k,b]of Object.entries(btns)){let t0=0,hold=null,held=false;
@@ -1146,7 +1168,7 @@ const Player=(()=>{const A0=typeof AUDIO==="object"?AUDIO:null,A=A0&&(STEMS||A0.
     /* a tap on a faded line: that part becomes the selected one, and playing (if it was) carries on from there */
     if(u<START[PSEL.a]||u>=START[PSEL.b+1]){const was=on,m=mode,t=blkAt(pl.a);if(was){tok++;on=false;if(au)au.pause();}else stop();
       selPart(PSEL.kind==="pat"?{kind:"pat",t}:{kind:"sec",sec:t.sec},true);if(was){PCUR=pl;start(m,u).catch(()=>stop());return;}cue=u;}
-    else if(on){if(A){au.currentTime=Math.max(0,tOf(u)+SY/1000);lastU=u;}else{const m=mode;tok++;on=false;start(m,u);}}
+    else if(on){if(CI){const m=mode;tok++;on=false;start(m,u).catch(()=>stop());}else if(A){au.currentTime=Math.max(0,tOf(u)+SY/1000);lastU=u;}else{const m=mode;tok++;on=false;start(m,u);}}
     else if(mode&&resume!=null){resume=u;lastU=u;}else cue=u;
     PCUR=pl;partsHead(u);}
   /* on a computer: the space bar pauses and continues what was playing (nothing yet: plays the selection) */

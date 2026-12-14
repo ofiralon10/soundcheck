@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.364';
+const VERSION='0.365';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.365':[
+    'School page: a Loop button repeats the chosen part or pattern, with 4 ticks before each round.',
+  ],
   '0.364':[
     'School page: Lyrics size in the ⚙ menu sets the size of the words under the bass and drum notes.',
   ],
