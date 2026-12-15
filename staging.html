@@ -2967,7 +2967,7 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
       if(stemShiftRef.current!==g){try{ctx.close();}catch(_){}return;}
       stretch.connect(ctx.destination);stretch.start();
       stretch.schedule({semitones:semis,formantCompensation:true});
-      const lat=stretch.latency()||0,delay=ctx.createDelay(2);delay.delayTime.value=lat;delay.connect(ctx.destination);
+      const lat=Number(await stretch.latency())||0,delay=ctx.createDelay(2);delay.delayTime.value=lat;delay.connect(ctx.destination);
       Object.assign(g,{stretch,delay,lat,ready:true});
       Object.entries(stemAudiosRef.current).forEach(([k,a])=>{if(a)stemShiftAttach(k,a);});
       setStemShiftInfo({text:'Key '+(semis>0?'+':'')+semis+' (live)'});
