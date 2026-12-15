@@ -1520,8 +1520,8 @@ function stemFileFor(files,catId,songKey){
 // unparseable, or the same. Major/minor is ignored (Am -> Gm is the same move as A -> G).
 const keyShift=(orig,cur)=>{const a=keyPc(orig),b=keyPc(cur);if(!a||!b)return 0;const d=((parseInt(b)-parseInt(a))%12+12)%12;return d>6?d-12:d;};
 // the 12 keys around the recorded one (5 below .. 6 above), in its mode, recorded key in the middle; for the Key field's chips
-const KEYNAMES=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
-const keyChoices=orig=>{const p=keyPc(orig);if(!p)return[];const r=parseInt(p),m=/m$/.test(p)?'m':'';const o=[];for(let d=-5;d<=6;d++)o.push(KEYNAMES[((r+d)%12+12)%12]+m);return o;};
+const KEYNAMES=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'],KEYNAMES_M=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+const keyChoices=orig=>{const p=keyPc(orig);if(!p)return[];const r=parseInt(p),m=/m$/.test(p)?'m':'';const o=[];for(let d=-5;d<=6;d++)o.push((m?KEYNAMES_M:KEYNAMES)[((r+d)%12+12)%12]+m);return o;};
 const KEYSHIFT_LIB='https://cdn.jsdelivr.net/npm/signalsmith-stretch@1.3.2/SignalsmithStretch.mjs';   // MIT, WASM in an AudioWorklet
 const FILE_CATS=[{id:'slide',label:'Slide',color:'#F4A93C',icon:'slide'},{id:'vocals',label:'Vocals',color:'#EC6FA9',instr:'vocals'},{id:'drums',label:'Drums',color:'#F2545B',instr:'drums'},{id:'bass',label:'Bass',color:'#2DD4BF',instr:'bass'},{id:'guitar',label:'Guitar',color:'#F4A93C',instr:'guitar'},{id:'keys',label:'Keys',color:'#8B7CF6',instr:'keys'},{id:'other',label:'Other',color:'#5BC0EB',icon:'other'}];
 function fileKind(name){

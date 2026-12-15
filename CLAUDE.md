@@ -464,6 +464,11 @@ The bass player's per-song learning page, opened from a 🎓 button (since v0.34
 - **Practice slide by key (v0.370)**: `slidesForKey` — a slide named `... in G.png` is shown when the song's Key field is G;
   otherwise the slide(s) without a key in the name.
 - **Diminished chords (v0.372)**: lesson chords may be `dim`/`dim7` (e.g. `G#dim7/D`); the engine source (yaldei-hayareach page) parses them.
+- **Live key change (v0.373, staging only so far)**: `song.origKey` = the recording's own key (Setup in the song's Details, under Key; Key shows
+  12 buttons around it, the recorded key bold). When Key differs (`keyShift`, -5..+6 half steps) Practice routes the stems through ONE
+  Signalsmith Stretch node (MIT, CDN `KEYSHIFT_LIB`, loaded with `new Function('u','return import(u)')` so Babel doesn't rewrite `import()`);
+  drums, metronome and stems already made in that key skip it, through a DelayNode of the shifter's latency (~0.12 s; `await stretch.latency()`).
+  No Web Audio graph at all when the key is the recorded one. Not yet in stem-recording backing, the StemRec player or the school page.
 - **Practice stems by key (v0.371)**: `stemFileFor` — when the Key field matches `... <Instrument> in G.mp3` files, the Practice
   player, the stem-recording backing and the StemRec player use them; drums/metronome keep the normal stem.
 - The old separate site (`https://bass.moments-cloud.workers.dev`, Cloudflare) remains only as a fallback for songs
