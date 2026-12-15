@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.369**.
+  to confirm a deploy landed. Current version: **0.370**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -457,6 +457,12 @@ The bass player's per-song learning page, opened from a 🎓 button (since v0.34
   section). `bassSchoolUrl` (`BASS_LESSON`) then returns `bass.html?board=&song=`; the page reads the board itself
   (lesson, stems + `sc_stem_` volumes, and the original recording = the audio file named by the lesson's `audio.file`).
   **Adding a song needs no app change and no version bump.** Ticks save to Storage `bassticks/<uid>/…`.
+- **A song in more than one key (v0.370)**: a second lesson named `<Title> in G.bass.json` (made by `tools/soundcheck/transpose.js`,
+  config `ALT`) gives the page a key menu (`#bsKey`). The choice is remembered per device (`bs_key_<board>_<song>`) until the song's
+  Key field changes; with nothing remembered the Key field picks. In that key the page plays the lesson's own `audio.file` and the
+  stems named `... <Instrument> in G.mp3` (any section; instruments without one, like drums, keep the normal stem).
+- **Practice slide by key (v0.370)**: `slidesForKey` — a slide named `... in G.png` is shown when the song's Key field is G;
+  otherwise the slide(s) without a key in the name.
 - The old separate site (`https://bass.moments-cloud.workers.dev`, Cloudflare) remains only as a fallback for songs
   that have no lesson file yet (`BASS_SCHOOL_SONGS` title map / link file, `?stems=` handoff). Never iframe it. Keep the
   bucket's GET from `*` and stem URLs on `firebasestorage.googleapis.com` (bass.html checks that origin too).
