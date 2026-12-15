@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.370';
+const VERSION='0.371';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.371':[
+    'Practice: when the song\'s Key field matches stems made in that key (Every Breath You Take in G), the player and recording backing use them.',
+  ],
   '0.370':[
     'School page: a song can come in more than one key (Every Breath You Take: A♭ or G). Pick the key at the top; the notes, chords, recording and stems follow it.',
     'Practice: the slide shown follows the song\'s Key field when the song has slides in more than one key.',
@@ -1491,6 +1494,16 @@ function slidesForKey(fs,songKey){
   if(hit.length) return hit;
   const plain=fs.filter(f=>!fileKeyTag(f.name));
   return plain.length?plain:fs;
+}
+// v0.371: the same for the stems. When the song's Key field names a key that has its own stems ("<Title> <Instrument> in G.mp3",
+// any section, not marked stem), the Practice player, the stem-recording backing and the StemRec player play those; an
+// instrument without one (drums, metronome) keeps its normal stem.
+const KEYSTEM_CAT=n=>/vocal/i.test(n)?'vocals':/drum/i.test(n)?'drums':/bass/i.test(n)?'bass':/guitar/i.test(n)?'guitar':/\bkeys?\b|piano|keyboard/i.test(n)?'keys':/\bother\b/i.test(n)?'other':null;
+function stemFileFor(files,catId,songKey){
+  const base=files.find(f=>f.stem&&(f.cat==='original'?'other':f.cat||'other')===catId&&f.type==='audio')||null;
+  const k=keyPc(songKey);if(!k||catId==='metronome') return base;
+  const alt=files.find(f=>!f.stem&&f.url&&f.type==='audio'&&fileKeyTag(f.name)&&keyPc(fileKeyTag(f.name))===k&&KEYSTEM_CAT((f.name||'').replace(/ in [^ ]+$/i,''))===catId);
+  return alt||base;
 }
 const FILE_CATS=[{id:'slide',label:'Slide',color:'#F4A93C',icon:'slide'},{id:'vocals',label:'Vocals',color:'#EC6FA9',instr:'vocals'},{id:'drums',label:'Drums',color:'#F2545B',instr:'drums'},{id:'bass',label:'Bass',color:'#2DD4BF',instr:'bass'},{id:'guitar',label:'Guitar',color:'#F4A93C',instr:'guitar'},{id:'keys',label:'Keys',color:'#8B7CF6',instr:'keys'},{id:'other',label:'Other',color:'#5BC0EB',icon:'other'}];
 function fileKind(name){
@@ -2981,8 +2994,8 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
     setStemDur(0);setStemTime(0);setStemCfg(false);setZoomIdx(-1);setViewIdx(0);setStemOpen(true);
     const files=s.files||[];
     STEM_CATS.forEach(cat=>{
-      const af=files.filter(f=>f.stem&&(f.cat==='original'?'other':f.cat||'other')===cat.id&&f.type==='audio');
-      if(af.length>0) stemLoadUrl(cat.id,af[0].url,af[0].name);
+      const sf=stemFileFor(files,cat.id,s.songKey);
+      if(sf) stemLoadUrl(cat.id,sf.url,sf.name);
     });
   };
   const openStemRecPlayback=(recFile)=>{
@@ -3003,8 +3016,8 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
     const files=s.files||[];
     const otherCats=STEM_CATS.filter(c=>!MY_INSTRS.includes(c.id)&&c.id!=='metronome');
     otherCats.forEach(cat=>{
-      const af=files.filter(f=>f.stem&&(f.cat==='original'?'other':f.cat||'other')===cat.id&&f.type==='audio');
-      if(af.length>0) stemLoadUrl(cat.id,af[0].url,'backing stems','backing');
+      const sf=stemFileFor(files,cat.id,s.songKey);
+      if(sf) stemLoadUrl(cat.id,sf.url,'backing stems','backing');
     });
   };
   const closeStemPlayer=()=>{
@@ -3231,8 +3244,8 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
     const files=s.files||[];
     return STEM_CATS.map(cat=>{
       if(MY_INSTRS.includes(cat.id))return null;
-      const af=files.filter(f=>f.stem&&(f.cat==='original'?'other':f.cat||'other')===cat.id&&f.type==='audio');
-      return af.length?{cat:cat.id,url:af[0].url}:null;
+      const sf=stemFileFor(files,cat.id,s.songKey);
+      return sf?{cat:cat.id,url:sf.url}:null;
     }).filter(Boolean);
   };
   const prefetchBackingStems=()=>{

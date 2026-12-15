@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.370**.
+  to confirm a deploy landed. Current version: **0.371**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -463,6 +463,8 @@ The bass player's per-song learning page, opened from a 🎓 button (since v0.34
   stems named `... <Instrument> in G.mp3` (any section; instruments without one, like drums, keep the normal stem).
 - **Practice slide by key (v0.370)**: `slidesForKey` — a slide named `... in G.png` is shown when the song's Key field is G;
   otherwise the slide(s) without a key in the name.
+- **Practice stems by key (v0.371)**: `stemFileFor` — when the Key field matches `... <Instrument> in G.mp3` files, the Practice
+  player, the stem-recording backing and the StemRec player use them; drums/metronome keep the normal stem.
 - The old separate site (`https://bass.moments-cloud.workers.dev`, Cloudflare) remains only as a fallback for songs
   that have no lesson file yet (`BASS_SCHOOL_SONGS` title map / link file, `?stems=` handoff). Never iframe it. Keep the
   bucket's GET from `*` and stem URLs on `firebasestorage.googleapis.com` (bass.html checks that origin too).
