@@ -4520,8 +4520,8 @@ function KeySelect({value,orig,onPick}){
   const opts=keyPc(orig)?keyChoices(orig):[...KEYNAMES,...KEYNAMES_M.map(k=>k+'m')];
   const isRec=k=>keyPc(orig)&&keyPc(k)===keyPc(orig),isOn=k=>keyPc(value)&&keyPc(k)===keyPc(value);
   return <div className="keysel" ref={ref}>
-    <button type="button" className="inp" style={{fontWeight:isRec(value)?800:400}} onClick={()=>setOpen(o=>!o)}><span style={{display:'flex',alignItems:'center',gap:10}}>{value||'—'}{isRec(value)&&<span title="The original recording's key" style={{width:14,height:14,borderRadius:'50%',background:'#F2545B',boxShadow:'0 0 6px rgba(242,84,91,.6)',flex:'none'}}/>}</span><span style={{opacity:.6}}>▾</span></button>
-    {open && <div className="kmenu">{opts.map(k=><button key={k} type="button" className={'kopt'+(isRec(k)?' rec':'')+(isOn(k)?' on':'')} onClick={()=>{setOpen(false);if(!isOn(k))onPick(k);}} style={{display:'flex',alignItems:'center',gap:10}}>{k}{isRec(k)&&<span title="The original recording's key" style={{width:14,height:14,borderRadius:'50%',background:'#F2545B',boxShadow:'0 0 6px rgba(242,84,91,.6)',flex:'none'}}/>}</button>)}</div>}
+    <button type="button" className="inp" style={{fontWeight:isRec(value)?800:400}} onClick={()=>setOpen(o=>!o)}><span style={{display:'flex',alignItems:'center',gap:10}}>{value||'—'}{isRec(value)&&<span title="The original recording's key" style={{fontWeight:400,opacity:.7,fontSize:13}}>(orig)</span>}</span><span style={{opacity:.6}}>▾</span></button>
+    {open && <div className="kmenu">{opts.map(k=><button key={k} type="button" className={'kopt'+(isRec(k)?' rec':'')+(isOn(k)?' on':'')} onClick={()=>{setOpen(false);if(!isOn(k))onPick(k);}} style={{display:'flex',alignItems:'center',gap:10}}>{k}{isRec(k)&&<span title="The original recording's key" style={{fontWeight:400,opacity:.7,fontSize:13}}>(orig)</span>}</button>)}</div>}
   </div>;
 }
 function FocusTags({songs,learn,practice,onGoSong}){
