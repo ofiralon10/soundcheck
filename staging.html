@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.371';
+const VERSION='0.372';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.372':[
+    'School page: songs can now use diminished chords (G♯dim7 and the like), for the new song אל תגידי כן.',
+  ],
   '0.371':[
     'Practice: when the song\'s Key field matches stems made in that key (Every Breath You Take in G), the player and recording backing use them.',
   ],

@@ -532,8 +532,8 @@ function parseBar(str){if(PNO)return parseKeys(str);let t=0;const out=[];for(con
   if(p.includes(">")){const[g,q]=p.split(">");n.grace=midi(g);p=q;}n.name=p.slice(0,-1);n.m=midi(p);out.push(n);t+=d;}
   return{notes:out,len:t};}
 function parseChord(c){if(c==="N.C.")return{nc:true,root:null,minor:false,bass:null,pcs:[]};
-  const m=/^([A-G][b#]?)(m?)(maj7|7|sus4)?(?:\/([A-G][b#]?))?$/.exec(c);if(!m)throw new Error("bad chord "+c);const r=pcOf(m[1]),sus=m[3]==="sus4";
-  return{root:r,minor:!!m[2],bass:m[4]?pcOf(m[4]):r,bassName:m[4]||m[1],pcs:sus?[r,(r+5)%12,(r+7)%12]:[r,(r+(m[2]?3:4))%12,(r+7)%12,...(m[3]==="7"?[(r+10)%12]:m[3]==="maj7"?[(r+11)%12]:[])]};}
+  const m=/^([A-G][b#]?)(m?)(maj7|dim7|dim|7|sus4)?(?:\/([A-G][b#]?))?$/.exec(c);if(!m)throw new Error("bad chord "+c);const r=pcOf(m[1]),sus=m[3]==="sus4",dim=/^dim/.test(m[3]||"");/* dim: minor thirds only (dim7 adds the diminished seventh) */
+  return{root:r,minor:!!m[2]||dim,bass:m[4]?pcOf(m[4]):r,bassName:m[4]||m[1],pcs:sus?[r,(r+5)%12,(r+7)%12]:dim?[r,(r+3)%12,(r+6)%12,...(m[3]==="dim7"?[(r+9)%12]:[])]:[r,(r+(m[2]?3:4))%12,(r+7)%12,...(m[3]==="7"?[(r+10)%12]:m[3]==="maj7"?[(r+11)%12]:[])]};}
 const chordToks=bar=>{let t=0;return CHORDS[bar].split(" ").map(tok=>{const i=tok.lastIndexOf(":"),name=tok.slice(0,i),d=+tok.slice(i+1),c={s:t,d,name,...parseChord(name)};t+=d;return c;});};
 /* Level 1: the chord's bass note on every beat, in the octave nearest to what the author plays there.
    With a pattern (pat), each full beat gets that rhythm on the same note instead (N stands for the note). No chord: rest. */
@@ -584,7 +584,7 @@ const hlOn=n=>S.hl&&n&&n.attn&&!n.ghost;
 
 
 /* ============ why each note is there ============ */
-const TONEWORD={0:"root",3:"third",4:"third",5:"fourth",7:"fifth",10:"seventh",11:"major seventh"};
+const TONEWORD={0:"root",3:"third",4:"third",5:"fourth",6:"diminished fifth",7:"fifth",9:"diminished seventh",10:"seventh",11:"major seventh"};
 function why(sp,i){const n=sp.notes[i];if(PNO)return n.rest?"A rest.":`${pretty(n.name)}, ${n.st?"left":"right"} hand, over ${pretty(n.chord.name)}.`;if(n.hits)return whyDrum(sp,i);if(n.ghost)return"A ghost note: a muted, percussive hit with no pitch. It keeps the rhythm moving.";
   if(n.silent)return`${pretty(n.name)} is still sounding: it's tied over from the note before.`+(n.fall?" As it ends, let it fall: slide down off the note.":"");
   const c=n.chord,cn=pretty(c.name),nm=pretty(n.name),pc=n.m%12,iv=(pc-c.root+12)%12,pitched=sp.notes.filter(q=>q.m!=null&&!q.silent),k=pitched.indexOf(n),nx=pitched[k+1],pv=pitched[k-1];
