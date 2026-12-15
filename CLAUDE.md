@@ -466,7 +466,7 @@ The bass player's per-song learning page, opened from a 🎓 button (since v0.34
 - **Diminished chords (v0.372)**: lesson chords may be `dim`/`dim7` (e.g. `G#dim7/D`); the engine source (yaldei-hayareach page) parses them.
 - **Live key change (v0.373, staging only so far)**: `song.origKey` = the recording's own key (no field of its own: migrate() defaults it to Key,
   and the first Key pick sets it). The song's Key is a `KeySelect` dropdown (custom list, since phone pickers ignore bold) of the 12 keys
-  around it, the recorded key bold; when it is the selected key the field shows a red dot. When Key differs (`keyShift`, -5..+6 half steps) Practice routes the stems through ONE
+  around it, the recorded key bold; a red dot marks it in the list and in the field when selected. When Key differs (`keyShift`, -5..+6 half steps) Practice routes the stems through ONE
   Signalsmith Stretch node (MIT, CDN `KEYSHIFT_LIB`, loaded with `new Function('u','return import(u)')` so Babel doesn't rewrite `import()`);
   drums, metronome and stems already made in that key skip it, through a DelayNode of the shifter's latency (~0.12 s; `await stretch.latency()`).
   No Web Audio graph at all when the key is the recorded one. Not yet in stem-recording backing, the StemRec player or the school page.
