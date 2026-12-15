@@ -471,7 +471,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.369';
+const VERSION='0.370';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -511,6 +511,10 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.370':[
+    'School page: a song can come in more than one key (Every Breath You Take: A♭ or G). Pick the key at the top; the notes, chords, recording and stems follow it.',
+    'Practice: the slide shown follows the song\'s Key field when the song has slides in more than one key.',
+  ],
   '0.369':[
     'School notes: the staff line now shows through half and whole notes.',
   ],
@@ -1477,6 +1481,17 @@ async function aiGeneratePlan(show,state){
 function fmtDuration(d){ if(!d) return ''; const h=Math.floor(d); const m=Math.round((d-h)*60); return h+'h'+(m?(' '+m+'m'):''); }
 function fmtTimeRange(iso,dur){ if(!iso) return ''; const s=new Date(iso); const st=fmtTime(iso); if(!dur) return st; const e=new Date(s.getTime()+dur*3600000); const et=e.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); return st+'–'+et; }
 const KIND_COLOR={audio:'#EC6FA9',pdf:'#F2545B',slides:'#F4A93C',doc:'#5B9DF9',image:'#2DD4BF',sheet:'#3DD68C',file:'#948FA6',link:'#C9A6FF'};
+// v0.370: a song can have its slide in more than one key. A slide named "... in G.png" is for the key G; the practice
+// view shows the one matching the song's Key field, else the slide(s) with no key in the name (the song's own key).
+const keyPc=k=>{const m=/^\s*([A-Ga-g])\s*([b#\u266D\u266F]?)\s*(m(?!aj)|min)?/.exec(k||'');if(!m)return null;return ((({c:0,d:2,e:4,f:5,g:7,a:9,b:11})[m[1].toLowerCase()]+({'':0,b:-1,'\u266D':-1,'#':1,'\u266F':1})[m[2]]+12)%12)+(m[3]?'m':'');};
+const fileKeyTag=n=>{const m=/ in ([A-G][b#\u266D\u266F]?m?)\.[a-z0-9]+$/i.exec(n||'');return m?m[1]:'';};
+function slidesForKey(fs,songKey){
+  if(!fs.some(f=>fileKeyTag(f.name))) return fs;
+  const k=keyPc(songKey),hit=k?fs.filter(f=>fileKeyTag(f.name)&&keyPc(fileKeyTag(f.name))===k):[];
+  if(hit.length) return hit;
+  const plain=fs.filter(f=>!fileKeyTag(f.name));
+  return plain.length?plain:fs;
+}
 const FILE_CATS=[{id:'slide',label:'Slide',color:'#F4A93C',icon:'slide'},{id:'vocals',label:'Vocals',color:'#EC6FA9',instr:'vocals'},{id:'drums',label:'Drums',color:'#F2545B',instr:'drums'},{id:'bass',label:'Bass',color:'#2DD4BF',instr:'bass'},{id:'guitar',label:'Guitar',color:'#F4A93C',instr:'guitar'},{id:'keys',label:'Keys',color:'#8B7CF6',instr:'keys'},{id:'other',label:'Other',color:'#5BC0EB',icon:'other'}];
 function fileKind(name){
   const e=((name||'').split('.').pop()||'').toLowerCase();
@@ -3086,7 +3101,8 @@ function SongRow({s,num,members,open,toggle,update,onExclude,onToggleEncore,comp
   const _secLabel={slide:'Slide',vocals:'Vocals',drums:'Drums',bass:'Bass',guitar:'Guitar',keys:'Keys',other:'Other'};
   const viewFiles=[];
   ['slide',...MY_INSTRS.filter(x=>x!=='metronome')].forEach(sec=>{
-    const fs=(s.files||[]).filter(f=>f.url&&_catOf(f)===sec&&(_isImgF(f)||_isPdfF(f)));
+    let fs=(s.files||[]).filter(f=>f.url&&_catOf(f)===sec&&(_isImgF(f)||_isPdfF(f)));
+    if(sec==='slide') fs=slidesForKey(fs,s.songKey);
     fs.sort((a,b)=>(_isImgF(a)?0:1)-(_isImgF(b)?0:1)); // images before PDFs
     fs.forEach(f=>viewFiles.push({sec,label:_secLabel[sec]||sec,file:f}));
   });

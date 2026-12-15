@@ -259,7 +259,8 @@ td.nb{white-space:nowrap;font-family:var(--f-mono);font-size:.88rem}
 @media (min-aspect-ratio:4/3){html.frame{display:grid;place-items:center;background:#55595c}html.frame body{width:min(100vw,calc(100dvh*4/3));height:min(100dvh,calc(100vw*3/4));box-shadow:0 0 0 1px #000,0 6px 30px rgb(0 0 0/.35)}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .sec.pad{visibility:hidden}@media (max-width:599px){.sec.pad{display:none}}
-body.bsload>header,body.bsload>main{display:none}#bsMsg{margin:auto;max-width:34rem;padding:2rem 1.2rem;text-align:center;font-size:1.05rem;line-height:1.5}#bsMsg a{color:var(--accent)}
+body.bsload>header,body.bsload>main{display:none}#bsKey{flex:none;min-height:36px;font-weight:700;padding:4px 6px}@media (max-width:599px){#bsKey{font-size:.9rem;padding:4px 2px}}
+#bsMsg{margin:auto;max-width:34rem;padding:2rem 1.2rem;text-align:center;font-size:1.05rem;line-height:1.5}#bsMsg a{color:var(--accent)}
 /* Rehearsal live: no map, no players; the notes get the screen and the live bar sits under them */
 #lvGo{white-space:nowrap;flex:none}#lvGo.on{border-color:var(--bad);color:var(--bad)}body.partsonly #lvGo{margin-left:auto}body.partsonly #lvGo:not([hidden])+.gear{margin-left:0}
 body.live{height:100dvh!important;overflow:hidden!important}body.live main{flex:1 1 0!important;min-height:0;padding-bottom:4px}body.live .panel{height:100%!important;overflow:hidden!important;padding:6px 8px}
@@ -284,6 +285,7 @@ body.live #pdStaff .phl{display:none}
   <a class="btn sm scback" id="scBack" href="#" hidden title="Back to Soundcheck" aria-label="Back to Soundcheck">‹ <span class="scl">Soundcheck</span><span class="scs">Back</span></a>
   <h1 id="bsH1"></h1>
   <select id="who" aria-label="Who is practising" title="Bass: the bass notes. Drums: the drum notes. Vocalist: the lyrics"><option value="bass">Bass</option><option value="drums" hidden>Drums</option><option value="keys" hidden>Keys</option><option value="voc">Vocalist</option></select>
+  <select id="bsKey" aria-label="Key" title="The key: the notes, chords, recording and stems all follow it" hidden></select>
   <nav class="tabs" role="tablist" aria-label="Steps"><button role="tab" data-t="parts"><b>1</b>Parts</button><button role="tab" data-t="chords" class="nodrum"><b>2</b>Chords</button><button role="tab" data-t="learn" class="bassonly"><b>3</b>Learn</button><button role="tab" data-t="song" class="bassonly"><b>4</b>Song</button></nav>
   <button class="btn sm gear" id="gearBtn" aria-expanded="false" aria-controls="soundPop" aria-label="Sound settings">⚙<span class="gl"> Sound</span></button>
   <div class="pop" id="soundPop" role="group" aria-label="Sound settings" hidden>
@@ -403,9 +405,28 @@ function bsLiveLocal(Q,local,D){const band=Q.get("band");if(!band)return null;co
   return{cid:Q.get("cid")||bsCid(),name:Q.get("name")||"Test",song:local,title:D.title,songs:(Q.get("songs")||local).split(",").map(s=>({id:s,title:s.split("/")[0]})),join:Q.get("live")==="1",url:id=>bsUrl("local",id),
     watch(cb){subs.push(cb);setTimeout(()=>cb(read()),lag);},async set(d){localStorage.setItem(K,JSON.stringify(d));subs.forEach(f=>f(read()));/* like Firestore, the writer hears it too */},async beat(t){const d=read();if(d)localStorage.setItem(K,JSON.stringify({...d,seen:t}));},async peek(){await wait(lag);return read();},
     async clock(){const a=Date.now();await wait(lag);const s=DN();await wait(lag);const b=Date.now();return{off:s-(a+b)/2,rtt:b-a};}};}
+/* a song can have its lesson in more than one key (owner, 2026-12-15): "<Title> in G.bass.json" beside "<Title>.bass.json".
+   The menu shows each; the choice is remembered on this device until the song's Key in Soundcheck changes, and the Key
+   picks the lesson when nothing is remembered. In another key the page plays the recording named by that lesson and the
+   stems named "... <Instrument> in <key>.mp3" (any section), and the original stem for any instrument without one (drums). */
+const bsKeyPc=k=>{const m=/^\s*([A-Ga-g])\s*([b#♭♯]?)\s*(m(?!aj)|min)?/.exec(k||"");if(!m)return null;return((({c:0,d:2,e:4,f:5,g:7,a:9,b:11})[m[1].toLowerCase()]+({"":0,b:-1,"♭":-1,"#":1,"♯":1})[m[2]]+12)%12)+(m[3]?"m":"");};
+const bsTagOf=n=>{const m=/ in ([A-G][b#♭♯]?m?)\.bass\.json$/i.exec(n||"");return m?m[1]:"";};
+async function bsPickLesson(L,songKey,store){/* L: [{tag,url}] → the chosen lesson's data, with the menu filled */
+  const Q=new URLSearchParams(location.search);let mem=null;try{mem=JSON.parse(localStorage.getItem(store));}catch{}
+  const sk=bsKeyPc(songKey),byKey=sk?L.find(l=>l.tag&&bsKeyPc(l.tag)===sk):null;
+  let pick=L.find(l=>l.tag===Q.get("key"))||(mem&&mem.sk===(songKey||"")&&L.find(l=>l.tag===mem.tag))||byKey||L.find(l=>!l.tag)||L[0];
+  const all=await Promise.all(L.map(async l=>{const r=await fetch(l.url);if(!r.ok)throw new Error("the lesson file didn't load");return bsCheck(await r.json());}));
+  const D=all[L.indexOf(pick)];
+  if(L.length>1){const sel=document.getElementById("bsKey");
+    L.forEach((l,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=String(all[i].keys[0].name||l.tag).replace(/ major$/,"").replace(/ minor$/,"m");sel.append(o);});
+    sel.value=String(L.indexOf(pick));sel.hidden=false;
+    sel.addEventListener("change",()=>{const l=L[+sel.value];try{localStorage.setItem(store,JSON.stringify({tag:l.tag,sk:songKey||""}));}catch{}
+      const p=new URLSearchParams(location.search);p.set("key",l.tag);location.replace(location.pathname+"?"+p+location.hash);});}
+  return D;}
 async function loadSong(){const Q=new URLSearchParams(location.search),local=Q.get("local");
   if(local&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
-    const u=new URL(local,location.href),D=bsCheck(await(await fetch(u)).json());
+    const L=[{tag:"",url:new URL(local,location.href)},...(Q.get("keys")||"").split(",").filter(Boolean).map(x=>({tag:x.split(":")[0],url:new URL(x.split(":")[1],location.href)}))];/* &keys=G:eg/l.json: the song in G, with its song.mp3 and stems beside it */
+    const D=await bsPickLesson(L,Q.get("songkey")||"","bs_key_local_"+local),u=((D.keyTag&&L.find(l=>l.tag===D.keyTag))||L[0]).url;
     D._key="local_"+D.slug;D._rec=D.audio&&D.audio.file?new URL("song.mp3",u).href:null;const st=(Q.get("teststems")||"").split(",").filter(Boolean);D._stems=st.length?st.map(cat=>({cat,url:new URL("stem-"+cat+".mp3",u).href,vol:80,mut:false})):null;D._live=bsLiveLocal(Q,local,D);return D;}/* &teststems=bass,drums: files stem-bass.mp3… beside the json. &band=<name>&songs=a/l.json,b/l.json: Rehearsal live between tabs of this browser (bsLiveLocal) */
   const board=Q.get("board"),songId=Q.get("song");
   if(!board||!songId){bsMsg("Open Bass School from a song in Soundcheck (the 🎓 button).");return null;}
@@ -416,10 +437,10 @@ async function loadSong(){const Q=new URLSearchParams(location.search),local=Q.g
   if(!snap||!snap.exists){bsMsg("Couldn't open this band. Open Bass School from the song in Soundcheck.");return null;}
   const song=(snap.data().songs||[]).find(s=>s.id===songId);
   if(!song){bsMsg("This song is no longer in the band's list.");return null;}
-  const files=song.files||[],lesson=files.find(f=>f.url&&/\.bass\.json$/i.test(f.name||""));
-  if(!lesson){bsMsg("This song has no Bass School lesson yet.");return null;}
-  const res=await fetch(lesson.url);if(!res.ok)throw new Error("the lesson file didn't load");
-  const D=bsCheck(await res.json());D._key=board+"_"+songId;
+  const files=song.files||[],lessons=files.filter(f=>f.url&&/\.bass\.json$/i.test(f.name||"")).map(f=>({tag:bsTagOf(f.name),url:f.url}));
+  if(!lessons.length){bsMsg("This song has no Bass School lesson yet.");return null;}
+  lessons.sort((a,b)=>(a.tag?1:0)-(b.tag?1:0));/* the song's own key first */
+  const D=await bsPickLesson(lessons,song.songKey,"bs_key_"+board+"_"+songId);D._key=board+"_"+songId;
   const fromFb=u=>{try{return new URL(u).origin===FB_FILES;}catch{return false;}};
   /* stems: one per kind, no metronome, at the volumes from Soundcheck's stem player (80 = as recorded) */
   let vols=[];try{vols=JSON.parse(localStorage.getItem("sc_stem_"+songId))||[];}catch{}
@@ -428,6 +449,10 @@ async function loadSong(){const Q=new URLSearchParams(location.search),local=Q.g
     const cat=f.cat==="original"?"other":(f.cat||"other");if(cat==="metronome"||seen[cat])continue;seen[cat]=true;
     const v=(Array.isArray(vols)?vols:[]).find(x=>x&&x.id===cat)||{};
     D._stems.push({cat,url:f.url,vol:Math.max(0,Math.min(150,typeof v.vol==="number"?v.vol:80)),mut:!!v.muted});}
+  if(D.keyTag){const tail=new RegExp(" in "+D.keyTag.replace("#","\\#")+"\\.[a-z0-9]+$","i"),rec=String(D.audio&&D.audio.file||"").toLowerCase();
+    const catOf=n=>/vocal/i.test(n)?"vocals":/drum/i.test(n)?"drums":/bass/i.test(n)?"bass":/guitar/i.test(n)?"guitar":/keys?\b|piano|synth/i.test(n)?"keys":/other/i.test(n)?"other":null;
+    for(const f of files){const n=String(f.name||"");if(f.stem||f.type!=="audio"||!f.url||!fromFb(f.url)||!tail.test(n)||n.toLowerCase()===rec)continue;
+      const st=D._stems.find(x=>x.cat===catOf(n.replace(tail,"")));if(st)st.url=f.url;}}
   /* the original recording, when the lesson names one */
   const want=D.audio&&D.audio.file?String(D.audio.file).toLowerCase():null;
   const rec=want?files.find(f=>f.url&&!f.stem&&String(f.name||"").toLowerCase()===want&&fromFb(f.url)):null;D._rec=rec?rec.url:null;
