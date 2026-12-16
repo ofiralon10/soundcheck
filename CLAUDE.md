@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.372**.
+  to confirm a deploy landed. Current version: **0.373**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -464,7 +464,7 @@ The bass player's per-song learning page, opened from a 🎓 button (since v0.34
 - **Practice slide by key (v0.370)**: `slidesForKey` — a slide named `... in G.png` is shown when the song's Key field is G;
   otherwise the slide(s) without a key in the name.
 - **Diminished chords (v0.372)**: lesson chords may be `dim`/`dim7` (e.g. `G#dim7/D`); the engine source (yaldei-hayareach page) parses them.
-- **Live key change (v0.373, staging only so far)**: `song.origKey` = the recording's own key (no field of its own: migrate() defaults it to Key,
+- **Live key change (v0.373, production since 2026-12-16)**: `song.origKey` = the recording's own key (no field of its own: migrate() defaults it to Key,
   and the first Key pick sets it). The song's Key is a `KeySelect` dropdown (custom list, since phone pickers ignore bold) of the 12 keys
   around it, the recorded key bold; "(orig)" marks it in the list and in the field when selected. When Key differs (`keyShift`, -5..+6 half steps) Practice routes the stems through ONE
   Signalsmith Stretch node (MIT, CDN `KEYSHIFT_LIB`, loaded with `new Function('u','return import(u)')` so Babel doesn't rewrite `import()`);
