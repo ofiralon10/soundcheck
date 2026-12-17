@@ -525,7 +525,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.382';
+const VERSION='0.383';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -565,6 +565,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.383':[
+    'School page: while the selection plays, a tap on a line outside it no longer stops the music.',
+  ],
   '0.382':[
     'School page: one round green play button plays your selection, once or in a loop.',
     'School page: Select (beside the song map) lets you choose a run of parts: tap the first and the last, then Lock. All goes back to the whole song.',

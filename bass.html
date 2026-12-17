@@ -1329,6 +1329,7 @@ const Player=(()=>{const A0=typeof AUDIO==="object"?AUDIO:null,A=A0&&(STEMS||A0.
     let lo=0,hi=tot;for(let i=0;i<30;i++){const m=(lo+hi)/2;if((pl.r.xOf(m)<x)!==!!pl.r.rtl)lo=m;else hi=m;}
     const wd=e.target.dataset&&e.target.dataset.u;if(wd!=null)lo=+wd;/* a tapped word: from where it is sung */
     const nt=VOC?null:pl.sp.notes.filter(n=>!n.silent&&n.s<=lo+.3).pop(),u=START[pl.a]+Math.max(0,Math.min(tot-.01,nt&&lo-nt.s<4?nt.s:Math.floor(lo+1e-6)));
+    {const r=rangeFor();if(on&&(u<START[r.a]||u>=START[r.b+1]))return;}/* while playing, a tap outside the selection does nothing */
     /* a tap on a faded line: that part becomes the selected one, and playing (if it was) carries on from there */
     if(u<START[PSEL.a]||u>=START[PSEL.b+1]){const was=on,m=mode,t=blkAt(pl.a);if(was){tok++;on=false;if(au)au.pause();}else stop();
       selPart(PSEL.kind==="pat"?{kind:"pat",t}:{kind:"sec",sec:t.sec},true);if(was){PCUR=pl;start(m,u).catch(()=>stop());return;}cue=u;}
