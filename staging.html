@@ -525,7 +525,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.379';
+const VERSION='0.380';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -565,6 +565,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.380':[
+    'School page: the Settings window scrolls when the screen is short (a phone held sideways), so you can reach everything in it.',
+  ],
   '0.379':[
     'Drop-down lists (here and on the school page) now open right under the box you tapped. On some tablets they used to fly in from the corner of the screen.',
   ],
