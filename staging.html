@@ -525,7 +525,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.384';
+const VERSION='0.385';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -565,6 +565,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.385':[
+    'School page: the chosen parts get a thick dashed frame in the song map (the solid frame still shows what is playing now). Select and All are light blue.',
+  ],
   '0.384':[
     'School page: the faded parts outside the selection stay right after switching between Bass and Vocalist.',
   ],
