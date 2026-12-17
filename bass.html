@@ -298,7 +298,7 @@ body.live #pdStaff .phl{display:none}
     <div class="ctl" style="flex-wrap:wrap" title="Makes the bass heard on a phone or tablet speaker. Off is better with earphones or real speakers"><label for="oct">Small speakers (hear the bass)</label> <select id="oct"><option value="auto">Automatic</option><option value="1">On</option><option value="0">Off</option></select><span id="octNow" class="small muted" aria-live="polite" style="flex-basis:100%"></span><button class="btn sm" id="octAsk" hidden title="The browser only names wired earphones to pages that may use the microphone. Nothing is recorded">Notice wired earphones too</button></div>
     <label class="ctl bassonly nodrum" for="pdLbl">Marks under the notes <select id="pdLbl" aria-label="Marks under the notes" title="What is written under each note"><option value="none">No marks</option><option value="note">Note names</option><option value="chord">From the root</option><option value="deg">Key degrees</option></select></label>
     <label class="ctl sw-ctl bassonly nodrum" for="mnHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="mnHl" type="checkbox" class="hlsw"> Highlights</label>
-    <label class="ctl bassonly" id="nsizeCtl" for="nsize">Bars in a line <select id="nsize" aria-label="Bars in a line"><option value="">Automatic</option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6">6</option></select><span id="nsizeVal" class="small muted"></span></label>
+    <div class="ctl bassonly" id="nsizeCtl" style="flex-wrap:wrap;gap:6px"><span>Bars in a line</span><span class="seg" id="nsize" role="group" aria-label="Bars in a line"><button type="button" data-n="">Auto</button><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="4">4</button><button type="button" data-n="6">6</button></span><span id="nsizeVal" class="small muted"></span></div>
     <div class="ctl bassonly" id="wsizeCtl"><label for="wsize" style="white-space:nowrap">Lyrics size</label> <input id="wsize" type="range" min="70" max="250" step="10" aria-label="Size of the word under the clef and of the chord names"><span id="wsizeVal" class="mono"></span><button class="btn sm" id="wsizeReset" title="Back to the usual size">Reset</button></div>
     <div class="ctl voconly" id="lsizeCtl"><label for="lsize" style="white-space:nowrap">Lyrics size</label> <input id="lsize" type="range" min="-30" max="30" step="5" aria-label="Lyrics size, smaller fits more bars in a line"><span id="lsizeVal" class="mono"></span><button class="btn sm" id="lsizeReset" title="Back to the usual size">Reset</button></div>
     <label class="ctl" for="frm"><input id="frm" type="checkbox"> Tablet frame (4:3)</label>
@@ -1123,14 +1123,15 @@ const NBARS=[1,2,4,6];
 const EVEN=[16,14,12,10,8,6,4,2];/* bars in a line: the most that fit */
 let NSRAF=0;function setNsize(v){const k=SHAPE||"phone";if(v==null)delete NSIZE[k];else NSIZE[k]=v;try{localStorage.setItem("bs_nbars",JSON.stringify(NSIZE));}catch{}
   cancelAnimationFrame(NSRAF);NSRAF=requestAnimationFrame(()=>{const b=$("#pdStaff"),r=b.scrollTop/(b.scrollHeight||1);drawLines();b.scrollTop=r*b.scrollHeight;});}
-$("#nsize").addEventListener("change",e=>setNsize(e.target.value?+e.target.value:null));
+/* buttons, not a <select>: a phone opened the select's list from the corner of the screen inside the menu (v0.378) */
+$("#nsize").addEventListener("click",e=>{const b=e.target.closest("button[data-n]");if(b)setNsize(b.dataset.n?+b.dataset.n:null);});
 $("#wsize").addEventListener("input",e=>setWsize(+e.target.value));$("#wsizeReset").addEventListener("click",()=>setWsize(0));
 $("#lsize").addEventListener("input",e=>setLsize(+e.target.value));$("#lsizeReset").addEventListener("click",()=>setLsize(0));
 /* lines of a few bars, starting again at each pattern; every line the same scale. The selected part comes first, then the rest of the song, faded */
 function drawLines(){const box=$("#pdStaff"),cw=box.clientWidth-10;if(!PSEL||cw<=0)return;PW=box.clientWidth;box.textContent="";PLINES=[];PCUR=null;
   const L=PLVL,F=VOC?vocFit(cw):noteFit(cw,L),n=F.n;
   if(VOC){$("#lsize").value=F.set;$("#lsizeVal").textContent=`${F.set>0?"+":""}${F.set}% · ${n} bar${n>1?"s":""}`;$("#lsizeReset").disabled=!F.set;}else{const ws=WSIZE[SHAPE||"phone"];$("#wsize").value=ws||100;$("#wsizeVal").textContent=(ws||100)+"%";$("#wsizeReset").disabled=!ws;
-  $("#nsize").value=NBARS.includes(F.set)?String(F.set):"";$("#nsizeVal").textContent=NBARS.includes(F.set)?"":`(now ${n})`;}
+  {const v=NBARS.includes(F.set)?String(F.set):"";for(const b of $("#nsize").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.n===v));}$("#nsizeVal").textContent=NBARS.includes(F.set)?"":`(now ${n})`;}
   if(VOC&&!PIECES.length)box.append(el("div",{class:"nolyr"},"This song has no timed lyrics yet, so only the chords are shown."));
   SPX=F.sp;try{for(const t of groups()){if(t.a<PSEL.a)continue;
     for(let a=t.a;a<=t.b;a+=n){const b=Math.min(t.b,a+n-1),line=el("div",{class:"pline"}),sp=markAttn(span(a,b,Array.from({length:b-a+1},(_,k)=>lvBar(t,L,a+k))),L);box.append(line);
