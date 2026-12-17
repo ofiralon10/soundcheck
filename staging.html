@@ -477,7 +477,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.373';
+const VERSION='0.374';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -517,6 +517,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.374':[
+    'Sign in with your Google account: one tap, no email to wait for. Use the Google account of the email the band added you with. The email link is still there for anyone without Google.',
+  ],
   '0.373':[
     'Practice can change a song\'s key while playing: pick another key in the song\'s Key list (the recorded key is in bold). Drums and metronome stay as they are; stems made in that key still play at full quality.',
   ],
@@ -1008,6 +1011,18 @@ async function cloneLiveToStaging(){
 function actionSettings(){ return { url: location.href.split('#')[0].split('?')[0], handleCodeInApp:true }; }
 function sendLink(email){
   return auth.sendSignInLinkToEmail(email, actionSettings()).then(()=>{ try{ localStorage.setItem('sc_email', email); }catch(_){} });
+}
+/* Google sign-in (v0.374). A popup first: the redirect flow breaks on github.io because the sign-in page lives on
+   firebaseapp.com and browsers now partition its storage. Redirect only when the popup is blocked. */
+function inAppBrowser(){ return /FBAN|FBAV|Instagram|Line\/|Telegram|WhatsApp|; wv\)/i.test(navigator.userAgent||''); }
+function googleSignIn(){
+  const prov=new firebase.auth.GoogleAuthProvider();
+  prov.setCustomParameters({prompt:'select_account'});
+  return auth.signInWithPopup(prov).catch(e=>{
+    const c=(e&&e.code)||'';
+    if(c.indexOf('popup-blocked')>=0 || c.indexOf('operation-not-supported')>=0) return auth.signInWithRedirect(prov);
+    throw e;
+  });
 }
 async function completeLinkIfPresent(){
   if(!auth.isSignInWithEmailLink(location.href)) return;
@@ -1727,19 +1742,32 @@ function AuthShell({children}){
     <div className="authmid"><div>{children}</div></div>
   </div>;
 }
-function LoginScreen({onSend,msg,busy}){
+function LoginScreen({onSend,onGoogle,msg,busy}){
   const [email,setEmail]=useState('');
   const [name,setName]=useState(MY_NAME);
+  const [useLink,setUseLink]=useState(false);
   const go=()=>{ setMyName(name.trim()); onSend(email.trim()); };
+  const goGoogle=()=>{ if(name.trim()) setMyName(name.trim()); onGoogle(); };
+  const wv=inAppBrowser();
   return (
     <div className="card">
       <div style={{fontFamily:'var(--display)',fontWeight:600,fontSize:18,marginBottom:6}}>Band sign-in</div>
-      <div style={{fontSize:13,color:'var(--muted)',lineHeight:1.5,marginBottom:14}}>Enter the email your band uses and we'll send a one-time sign-in link. No password to remember.</div>
+      <div style={{fontSize:13,color:'var(--muted)',lineHeight:1.5,marginBottom:14}}>{useLink?'Enter the email your band uses and we\'ll send a one-time sign-in link.':'Sign in with the Google account of the email your band added.'}</div>
       <label className="fl">Your name</label>
       <input className="inp" dir="auto" style={{marginBottom:11}} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Dana"/>
-      <label className="fl">Email</label>
-      <input className="inp" type="email" inputMode="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@email.com"/>
-      <div className="btnrow"><button className="btn" disabled={!validEmail(email)||busy} onClick={go}>{busy?'Sending…':'Email me a link'}</button></div>
+      {!useLink && <>
+        {wv && <div style={{fontSize:12.5,color:'var(--amber,#F4A93C)',lineHeight:1.5,marginBottom:10}}>Google doesn't allow sign-in inside this app's browser. Open this page in Chrome or Safari (menu ⋮ → Open in browser).</div>}
+        <div className="btnrow"><button className="btn" disabled={busy} onClick={goGoogle} style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          {busy?'Signing in…':'Sign in with Google'}</button></div>
+        <div style={{marginTop:12,fontSize:12.5}}><a href="#" onClick={e=>{e.preventDefault();setUseLink(true);}} style={{color:'var(--muted)'}}>No Google account? Get an email link instead</a></div>
+      </>}
+      {useLink && <>
+        <label className="fl">Email</label>
+        <input className="inp" type="email" inputMode="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@email.com"/>
+        <div className="btnrow"><button className="btn" disabled={!validEmail(email)||busy} onClick={go}>{busy?'Sending…':'Email me a link'}</button></div>
+        <div style={{marginTop:12,fontSize:12.5}}><a href="#" onClick={e=>{e.preventDefault();setUseLink(false);}} style={{color:'var(--muted)'}}>‹ Sign in with Google</a></div>
+      </>}
       {msg && <div style={{fontSize:12.5,color:'var(--muted)',marginTop:10,lineHeight:1.5}}>{msg}</div>}
     </div>
   );
@@ -1945,10 +1973,11 @@ function App(){
     return next;
   });
   const doSend=(email)=>{ setSending(true); setAuthMsg(''); sendLink(email).then(()=>{ setSentTo(email); setPhase('sent'); }).catch(e=>setAuthMsg(prettyErr(e))).finally(()=>setSending(false)); };
+  const doGoogle=()=>{ setSending(true); setAuthMsg(''); googleSignIn().then(r=>{ const u=r&&r.user; if(u && !MY_NAME && u.displayName) setMyName(u.displayName.split(' ')[0]); }).catch(e=>setAuthMsg(prettyErr(e))).finally(()=>setSending(false)); };
   const signOut=()=>{ inited.current=false; latestStamp=null; try{ auth.signOut(); }catch(_){} setPhase('signin'); setUser(null); setState(null); setBands(null); };
 
   if(phase==='config') return <AuthShell><ConfigScreen/></AuthShell>;
-  if(phase==='signin') return <AuthShell><LoginScreen onSend={doSend} msg={authMsg} busy={sending}/></AuthShell>;
+  if(phase==='signin') return <AuthShell><LoginScreen onSend={doSend} onGoogle={doGoogle} msg={authMsg} busy={sending}/></AuthShell>;
   if(phase==='sent')   return <AuthShell><SentScreen email={sentTo||(user&&user.email)} onBack={signOut}/></AuthShell>;
   if(phase==='denied') return <AuthShell><DeniedScreen email={user&&user.email} onSignOut={signOut} onBack={switchBoard}/></AuthShell>;
   if(phase==='pickband') return <AuthShell><BandPicker bands={bands} onPick={pickBoard} user={user} onSignOut={signOut}/></AuthShell>;
@@ -2014,6 +2043,10 @@ function prettyErr(e){
   if(!e) return '';
   const c=e.code||'';
   if(c.indexOf('unauthorized-domain')>=0 || (e.message||'').indexOf('domain')>=0) return 'This site\u2019s domain isn\u2019t authorized in Firebase yet. Add it under Authentication → Settings → Authorized domains.';
+  if(c.indexOf('popup-closed')>=0 || c.indexOf('cancelled-popup')>=0) return 'Sign-in window closed before finishing. Try again.';
+  if(c.indexOf('operation-not-allowed')>=0) return 'Google sign-in isn\u2019t switched on for this app yet (Firebase → Authentication → Sign-in method → Google).';
+  if(c.indexOf('account-exists-with-different-credential')>=0) return 'This email already signs in another way. Use the email link once, then Google will work too.';
+  if(c.indexOf('disallowed_useragent')>=0 || c.indexOf('web-storage-unsupported')>=0) return 'This browser can\u2019t do Google sign-in. Open the page in Chrome or Safari.';
   if(c.indexOf('invalid-email')>=0) return 'That email doesn\u2019t look right.';
   if(c.indexOf('quota')>=0) return 'Too many requests right now — try again shortly.';
   return e.message || 'Something went wrong. Try again.';

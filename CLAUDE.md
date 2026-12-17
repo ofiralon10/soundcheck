@@ -14,7 +14,7 @@ The owner works almost entirely from a phone, which drives many UX and deploy ch
   - `index.html` — **production** (GitHub Pages serves it). Only port changes here after
     they've been tested on staging.
 - **Backend: Firebase** (compat SDK via CDN script tags):
-  - Auth: passwordless **email-link** sign-in.
+  - Auth: **Google** sign-in (popup, redirect if blocked; v0.374), with passwordless **email-link** kept as a fallback.
   - Firestore: each band is ONE document at `boards/{bandId}` holding the whole app state.
   - Storage: cover art / band art / attachments, namespaced by board id.
 - Deployed via **GitHub Pages**. Deploy = commit the updated file (the owner often does this
@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.373**.
+  to confirm a deploy landed. Current version: **0.374**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
