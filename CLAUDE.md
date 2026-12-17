@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.378**.
+  to confirm a deploy landed. Current version: **0.379**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -607,6 +607,10 @@ Currently logged events:
   `duration` is `Infinity` until seeked to the end. For recordings, decode to an AudioBuffer and
   play via Web Audio (seekable, accurate duration). For other Infinity-duration files, force
   duration by seeking to a huge time then back to 0.
+- **Drop-down lists (v0.379)**: on a Lenovo Android tablet every native `<select>` list flew in from the screen's top-left corner.
+  A shared plain script (`pickfix.js` from `_local/bass-school-site/tools/soundcheck/`, pasted as a `<script>` before the babel block here, and built
+  into `bass.html`) catches the tap/click on any select and shows its own list under it, then sets the value and fires `input`+`change` (React's
+  onChange still works). Keyboard uses the native select; `data-native` on a select opts out. Keep using plain `<select>`s; edit pickfix.js and re-paste.
 - **Control glyphs render as emoji**: `▶`/`⏸`/`⏹`/`⚙` unicode glyphs render as colored emoji on
   mobile (e.g. a yellow box around play/pause). Use inline **SVG** icons (`fill="currentColor"`)
   for crisp, theme-colored controls.

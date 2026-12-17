@@ -475,9 +475,57 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
+<script>
+/* Our own list for every <select> (v0.379). On some Android tablets (a Lenovo) the system's list flew in from the top-left
+   corner of the screen. A tap or click on any select now opens this list right under it instead; choosing sets the select's
+   value and fires "change" and "input", so every page and React keep working unchanged. The keyboard still uses the select
+   itself. A select with data-native keeps the system list. Shared by Soundcheck (staging/index.html) and bass.html. */
+(function(){
+  if(window.__pickfix)return;window.__pickfix=1;
+  var st=document.createElement("style");
+  st.textContent=".pickfix{position:fixed;z-index:2147483000;overflow-y:auto;overscroll-behavior:contain;background:var(--surface,#1F1D29);color:var(--text,var(--ink,#ECEAF2));"+
+    "border:1px solid var(--line-2,var(--line,rgba(128,128,128,.35)));border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:4px;font:inherit;font-size:15px}"+
+    ".pickfix button{display:block;width:100%;text-align:start;border:0;background:none;color:inherit;font:inherit;padding:10px 12px;border-radius:7px;min-height:42px;cursor:pointer;white-space:nowrap}"+
+    ".pickfix button:hover{background:rgba(128,128,128,.14)}.pickfix button.on{background:rgba(128,128,128,.24);font-weight:700}.pickfix button:disabled{opacity:.4;cursor:default}"+
+    ".pickfix .grp{padding:8px 12px 2px;font-size:12px;opacity:.6;text-transform:uppercase;letter-spacing:.04em}";
+  (document.head||document.documentElement).appendChild(st);
+  var cur=null,tap=null;
+  function skip(s){return !s||s.multiple||s.size>1||s.disabled||s.hasAttribute("data-native");}
+  function close(){if(cur){cur.box.remove();cur=null;}}
+  function show(s){
+    close();var r=s.getBoundingClientRect(),box=document.createElement("div"),last=null;box.className="pickfix";box.setAttribute("role","listbox");
+    Array.prototype.forEach.call(s.options,function(o,i){
+      if(o.hidden||o.style.display==="none")return;
+      var g=o.parentNode&&o.parentNode.tagName==="OPTGROUP"?o.parentNode:null;
+      if(g&&g!==last){var h=document.createElement("div");h.className="grp";h.textContent=g.label;box.appendChild(h);}last=g;
+      var b=document.createElement("button");b.type="button";b.setAttribute("role","option");b.textContent=o.textContent;b.disabled=o.disabled||!!(g&&g.disabled);
+      if(i===s.selectedIndex){b.className="on";b.setAttribute("aria-selected","true");}
+      if(o.style.fontWeight)b.style.fontWeight=o.style.fontWeight;
+      b.addEventListener("click",function(e){e.stopPropagation();close();if(s.selectedIndex!==i){s.selectedIndex=i;
+        s.dispatchEvent(new Event("input",{bubbles:true}));s.dispatchEvent(new Event("change",{bubbles:true}));}});
+      box.appendChild(b);});
+    ["pointerdown","mousedown","touchstart","click"].forEach(function(t){box.addEventListener(t,function(e){e.stopPropagation();});});
+    document.body.appendChild(box);cur={box:box,s:s};
+    var vw=window.innerWidth,vh=window.innerHeight,below=vh-r.bottom-8,above=r.top-8,h=box.scrollHeight;
+    box.style.minWidth=Math.max(140,r.width)+"px";box.style.maxWidth=(vw-16)+"px";
+    var w=box.offsetWidth;box.style.left=Math.max(8,Math.min(r.left,vw-w-8))+"px";
+    if(h<=below||below>=above){box.style.top=(r.bottom+4)+"px";box.style.maxHeight=Math.max(120,below)+"px";}
+    else{var hh=Math.min(h,above);box.style.top=(r.top-4-hh)+"px";box.style.maxHeight=hh+"px";}
+    var on=box.querySelector(".on");if(on)box.scrollTop=on.offsetTop-box.clientHeight/2+on.offsetHeight/2;}
+  function sel(e){var t=e.target;return t&&t.closest?t.closest("select"):null;}
+  document.addEventListener("touchstart",function(e){var s=sel(e);if(skip(s)){tap=null;return;}e.preventDefault();var p=e.touches[0];tap={s:s,x:p.clientX,y:p.clientY};},{capture:true,passive:false});
+  document.addEventListener("touchend",function(e){if(!tap)return;var t=tap,p=e.changedTouches[0];tap=null;
+    if(Math.abs(p.clientX-t.x)>12||Math.abs(p.clientY-t.y)>12)return;e.preventDefault();if(cur&&cur.s===t.s)close();else{t.s.focus({preventScroll:true});show(t.s);}},{capture:true,passive:false});
+  document.addEventListener("mousedown",function(e){var s=sel(e);if(skip(s))return;e.preventDefault();if(cur&&cur.s===s)close();else{s.focus({preventScroll:true});show(s);}},true);
+  document.addEventListener("pointerdown",function(e){if(cur&&!cur.box.contains(e.target)&&sel(e)!==cur.s)close();},true);
+  document.addEventListener("keydown",function(e){if(cur&&e.key==="Escape")close();},true);
+  document.addEventListener("scroll",function(e){if(cur&&!(e.target&&e.target.nodeType===1&&cur.box.contains(e.target)))close();},true);
+  window.addEventListener("resize",close);
+})();
+</script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.378';
+const VERSION='0.379';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -517,6 +565,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.379':[
+    'Drop-down lists (here and on the school page) now open right under the box you tapped. On some tablets they used to fly in from the corner of the screen.',
+  ],
   '0.378':[
     'School page: Bars in a line is now a row of buttons (Auto, 1, 2, 4, 6) instead of a list that opened in the wrong place on phones.',
   ],
