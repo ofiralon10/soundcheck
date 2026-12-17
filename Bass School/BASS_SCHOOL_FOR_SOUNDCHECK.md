@@ -49,10 +49,11 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   page turns, fading and tap-to-play. Entering hides the map and the players and draws the whole song; leaving reloads the page without `live=1`. A song change by
   the leader reloads every screen on the new song. The scroll is continuous (`frame()`), a wheel or finger scroll detaches until "Back to live".
   Test without Firebase: several frames of `bass.html?local=a/l.json&band=t&songs=a/l.json,b/l.json&cid=A&name=…&skew=3000&lag=250` (`bsLiveLocal`: wrong clock, slow network).
-- **Sizes (⚙ menu, remembered per device and screen shape)**: *Song map* (`bs_split`, 10–65 % of the Parts tab) and *Notes size*
-  (`bs_nsize`, −50…+50 %). Until it is set, the notes take the size that puts 4 bars in a line if that stays readable; a line
-  holds 4, 2 or 1 bars and the note spacing stretches to fill it (`noteFit`). When the names do not all fit in the map it turns *mini*
-  (`layPlan`, `fitNames`): sections become V1, C1…, boxes show the short name or initials.
+- **Sizes (v0.375)**: the ⚙ button is called *Settings*. The map's share of the Parts tab (`bs_split`, 10–65 %, per screen shape) is set by dragging
+  the line between the map and the notes (`#psplit`, double-tap = usual size; only where the map sits beside or above the notes, not on a phone).
+  *Bars in a line* in Settings (`bs_nbars`): Automatic, 1, 2, 4 or 6 (`NBARS`); Automatic puts 4 bars in a line if that stays readable, and the note
+  spacing stretches to fill it (`noteFit`). When the names do not all fit in the map it turns *mini* (`layPlan`, `fitNames`): sections become V1, C1…, boxes show the short name or initials.
+  Vocalist view: chord names are drawn at the lyrics' size (v0.376).
 - **Bass / Vocalist** (menu in the header, `bs_who`, remembered per device for all songs; the 🎓 button itself still shows for bass
   players only). *Bass*: a bar in the part's colour left of the clef replaces the pattern-name line, bar numbers sit on the staff right of
   the bar line, and the first word of the line's first bar stands under the clef. *Vocalist* (`renderVoc`, `vocFit`): chords, bar lines
