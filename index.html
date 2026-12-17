@@ -477,7 +477,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.376';
+const VERSION='0.377';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -517,6 +517,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.377':[
+    'School page, Bass, Drums and Keys views: chord names are now the same size as the lyrics under the clef, and follow its size setting.',
+  ],
   '0.376':[
     'School page, Vocalist view: chord names are now the same size as the lyrics.',
   ],

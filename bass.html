@@ -299,7 +299,7 @@ body.live #pdStaff .phl{display:none}
     <label class="ctl bassonly nodrum" for="pdLbl">Marks under the notes <select id="pdLbl" aria-label="Marks under the notes" title="What is written under each note"><option value="none">No marks</option><option value="note">Note names</option><option value="chord">From the root</option><option value="deg">Key degrees</option></select></label>
     <label class="ctl sw-ctl bassonly nodrum" for="mnHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="mnHl" type="checkbox" class="hlsw"> Highlights</label>
     <label class="ctl bassonly" id="nsizeCtl" for="nsize">Bars in a line <select id="nsize" aria-label="Bars in a line"><option value="">Automatic</option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6">6</option></select><span id="nsizeVal" class="small muted"></span></label>
-    <div class="ctl bassonly" id="wsizeCtl"><label for="wsize" style="white-space:nowrap">Lyrics size</label> <input id="wsize" type="range" min="70" max="250" step="10" aria-label="Size of the word under the clef"><span id="wsizeVal" class="mono"></span><button class="btn sm" id="wsizeReset" title="Back to the usual size">Reset</button></div>
+    <div class="ctl bassonly" id="wsizeCtl"><label for="wsize" style="white-space:nowrap">Lyrics size</label> <input id="wsize" type="range" min="70" max="250" step="10" aria-label="Size of the word under the clef and of the chord names"><span id="wsizeVal" class="mono"></span><button class="btn sm" id="wsizeReset" title="Back to the usual size">Reset</button></div>
     <div class="ctl voconly" id="lsizeCtl"><label for="lsize" style="white-space:nowrap">Lyrics size</label> <input id="lsize" type="range" min="-30" max="30" step="5" aria-label="Lyrics size, smaller fits more bars in a line"><span id="lsizeVal" class="mono"></span><button class="btn sm" id="lsizeReset" title="Back to the usual size">Reset</button></div>
     <label class="ctl" for="frm"><input id="frm" type="checkbox"> Tablet frame (4:3)</label>
   </div>
@@ -711,7 +711,7 @@ function renderRoll(box,sp,mod,same,onNote){box.textContent="";fingering(sp.note
   for(let m=lo;m<=hi;m++)if(m%12===KEYS[0].tonic)mk("rect",{x:0,y:TOP+(hi-m)*ROW,width:W,height:ROW},"fill:var(--grid)");
   for(let u=0;u<=sp.total;u+=4){const bar=sp.starts.includes(u)||u===sp.total;mk("line",{x1:u*PX+1,x2:u*PX+1,y1:bar?4:TOP,y2:rh},`stroke:var(${bar?"--grid-bar":"--grid"});stroke-width:${bar?1.5:1}`);}
   sp.starts.forEach((u,i)=>mk("text",{x:u*PX+5,y:14},mono+"font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
-  chordNames(mk,sp,u=>u*PX+5,W,35);
+  chordNames(mk,sp,u=>u*PX+5,W,35,21);
   sp.notes.forEach((n,i)=>{const x=n.s*PX+2,w=Math.max(4,n.d*PX-2),dim=same&&same.has(keyOf(n))?.28:1;
     if(n.ghost){const y=TOP+(rows-2)*ROW;mk("rect",{x,y,width:w,height:ROW-1,rx:2,class:"nt","data-i":i},`fill:none;stroke:var(--muted);stroke-dasharray:2 2;opacity:${dim}`);mk("text",{x:x+w/2,y:y+8,"text-anchor":"middle"},mono+`font-size:9px;fill:var(--muted);opacity:${dim};pointer-events:none`,"x");return;}
     const y=TOP+(hi-n.m)*ROW,out=!inKey(n);
@@ -729,8 +729,10 @@ function renderRoll(box,sp,mod,same,onNote){box.textContent="";fingering(sp.note
   box.append(svg);return{ph,box,xOf:u=>u*PX+2};}
 /* big red chord names; one that would run into the next gets smaller */
 const CHM=document.createElement("canvas").getContext("2d");
-function chordNames(mk,sp,xAt,W,y){CHM.font='700 21px "Source Sans 3",system-ui,sans-serif';
-  sp.chords.forEach((c,i)=>{const x=xAt(c.s),t=pretty(c.name),nx=sp.chords[i+1],room=(nx?xAt(nx.s)-5:W)-x,fs=Math.max(11,Math.min(21,21*room/CHM.measureText(t).width));
+/* on the staves the chords are as big as the lyric word under the clef (v0.377); CHX = the extra room above the staff that bigger letters need */
+const CHX=()=>Math.max(0,wordFs()*.78-16);
+function chordNames(mk,sp,xAt,W,y,size){const F=size||wordFs();if(!size)y+=CHX();CHM.font=`700 ${F.toFixed(1)}px "Source Sans 3",system-ui,sans-serif`;
+  sp.chords.forEach((c,i)=>{const x=xAt(c.s),t=pretty(c.name),nx=sp.chords[i+1],room=(nx?xAt(nx.s)-5:W)-x,fs=Math.max(Math.min(11,F),Math.min(F,F*room/CHM.measureText(t).width));
     mk("text",{x,y},`font-family:var(--f-body);font-size:${fs.toFixed(1)}px;font-weight:700;fill:var(--chord)`,t);});}
 function drawTab(mk,sp,xN,ty,W,same){const mono="font-family:var(--f-mono);";for(let s=0;s<4;s++)mk("line",{x1:0,x2:W,y1:ty+s*12,y2:ty+s*12},"stroke:var(--grid-bar);stroke-width:.6");
   for(const n of sp.notes){if(n.m==null||n.silent)continue;const yy=ty+(3-n.fing.s)*12,x=xN(n),t=String(n.fing.f);mk("rect",{x:x-1,y:yy-6,width:t.length*6.2+2,height:12},"fill:var(--surface)");mk("text",{x,y:yy+3.5},mono+`font-size:10px;font-weight:600;fill:var(--ink);opacity:${same&&same.has(keyOf(n))?.4:1}`,t);}}
@@ -825,7 +827,7 @@ function renderStaff(box,sp,mod,same,onNote){const SP=SPX;/* kept for this line:
   if(i9&&i9.n&&held(i9.n,sp.after))half(i9,i9.cx+3,Math.max(i9.cx+14,barX(nb)/Z+5),1);
   /* click targets */
   if(onNote)for(const o of items)if(!o.rest){const r=ms("rect",{x:o.cx-9,y:o.cy-30,width:18,height:60,class:"nt","data-i":o.i},"fill:transparent");if(hlOn(o.n))mkIn(r,"title",{},null,"Watch: "+o.n.attn);}
-  const word=FIRSTW[sp.a],base=25-yMin*Z,ly=base+yMax*Z+16,wy=Math.max(ly,base+9+wordFs()*.76),rh=S.labels==="none"&&!word?base+yMax*Z+4:Math.max(ly+6,word?wy+wordFs()*.3:0),H=rh+(S.tab?TABH:0);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
+  const word=FIRSTW[sp.a],base=25+CHX()-yMin*Z,ly=base+yMax*Z+16,wy=Math.max(ly,base+9+wordFs()*.76),rh=S.labels==="none"&&!word?base+yMax*Z+4:Math.max(ly+6,word?wy+wordFs()*.3:0),H=rh+(S.tab?TABH:0);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
   for(const[k,v]of Object.entries({width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Bars ${sp.a} to ${sp.b}: `+sp.notes.filter(n=>n.name&&!n.silent).map(n=>pretty(n.name)).join(" ")}))svg.setAttribute(k,v);
   sp.starts.forEach((u,i)=>mk("text",{x:barX(i)+3,y:base-32*Z-4},mono+"font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
   chordNames(mk,sp,u=>xOf(u)+4,W,20);
@@ -870,7 +872,7 @@ function renderDrums(box,sp,mod,same,onNote){const SP=SPX,nb=sp.starts.length,it
   for(const grp of new Set(items.filter(o=>o.grp&&o.grp.length>1).map(o=>o.grp))){const f=`fill:${ink};opacity:${Math.max(...grp.map(o=>o.O))}`,bh=(a,b,y)=>ms("rect",{x:Math.min(a,b)-.6,y,width:Math.abs(b-a)+1.3,height:3.5},f);
     bh(grp[0].sx,grp[grp.length-1].sx,BY);grp.forEach((o,k)=>{if(o.v!==1)return;const nx=grp[k+1],pv=grp[k-1];if(nx&&nx.v===1)bh(o.sx,nx.sx,BY+6);else if(!(pv&&pv.v===1))bh(o.sx,k===0?o.sx+7:o.sx-7,BY+6);});}
   if(onNote)for(const o of items)if(!o.rest)ms("rect",{x:o.cx-9,y:BY-10,width:18,height:-BY+18,class:"nt","data-i":o.i},"fill:transparent");
-  const CHH=22,base=CHH+16-(BY-11)*Z,word=FIRSTW[sp.a],low=items.some(o=>!o.rest&&o.n.hits.includes("P"))?10:2,H=base+low*Z+(word?1.5+wordFs()*1.02:4);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
+  const CHH=22+CHX(),base=CHH+16-(BY-11)*Z,word=FIRSTW[sp.a],low=items.some(o=>!o.rest&&o.n.hits.includes("P"))?10:2,H=base+low*Z+(word?1.5+wordFs()*1.02:4);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
   for(const[k,v]of Object.entries({width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Bars ${sp.a} to ${sp.b}: `+sp.notes.map(n=>n.name).join(", ")}))svg.setAttribute(k,v);
   sp.starts.forEach((u,i)=>mk("text",{x:barX(i)+3,y:CHH+11},"font-family:var(--f-mono);font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
   chordNames(mk,sp,u=>xOf(u)+4,W,20);/* a row of its own above the beams (CHH) */
@@ -937,7 +939,7 @@ function renderKeys(box,sp,mod,same,onNote){const SP=SPX,nb=sp.starts.length,ite
   const sg=KEY.flats?[20,23,19,22,18,21,17]:[24,21,25,22,19,23,20];[...KS].forEach((L,k)=>{for(const y0 of[0,DY])bk("text",{x:47+k*5.6,y:y0-(sg[k]-(y0?18:16))*4+5},`font-family:serif;font-size:15px;fill:${ink}`,KEY.flats?"♭":"♯");});
   for(let i=0;i<=nb;i++)bk("line",{x1:barX(i)/Z,x2:barX(i)/Z,y1:-32,y2:DY},`stroke:${ink};stroke-width:${i===nb?2:1.2}`);
   if(onNote)for(const o of items)if(!o.rest)mkIn(S2[o.st],"rect",{x:o.cx-9,y:o.hi-8,width:18,height:o.lo-o.hi+16,class:"nt","data-i":o.i},"fill:transparent");
-  const word=FIRSTW[sp.a],base=25-TOPY*Z,wy=base+(DY+8)*Z+wordFs()*.8,H=Math.max(base+lowY*Z+5,word?wy+wordFs()*.3:0);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
+  const word=FIRSTW[sp.a],base=25+CHX()-TOPY*Z,wy=base+(DY+8)*Z+wordFs()*.8,H=Math.max(base+lowY*Z+5,word?wy+wordFs()*.3:0);gr.setAttribute("transform",`translate(0 ${base}) scale(${Z})`);
   for(const[k,v]of Object.entries({width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Bars ${sp.a} to ${sp.b}: `+sp.chords.map(c=>pretty(c.name)).join(" ")}))svg.setAttribute(k,v);
   sp.starts.forEach((u,i)=>mk("text",{x:barX(i)+3,y:base-32*Z-4},"font-family:var(--f-mono);font-size:10px;fill:var(--muted)",(sp.a+i)+(HALF.has(sp.a+i)?" (2/4)":"")));
   chordNames(mk,sp,u=>xOf(u)+4,W,20);svg.append(gr);if(word)lineWord(mk,word,44,LM+PAD-12,wy);

@@ -53,7 +53,7 @@ fallback until their lesson files are uploaded. Everything new follows this sect
   the line between the map and the notes (`#psplit`, double-tap = usual size; only where the map sits beside or above the notes, not on a phone).
   *Bars in a line* in Settings (`bs_nbars`): Automatic, 1, 2, 4 or 6 (`NBARS`); Automatic puts 4 bars in a line if that stays readable, and the note
   spacing stretches to fill it (`noteFit`). When the names do not all fit in the map it turns *mini* (`layPlan`, `fitNames`): sections become V1, C1…, boxes show the short name or initials.
-  Vocalist view: chord names are drawn at the lyrics' size (v0.376).
+  Chord names are drawn at the lyrics' size: Vocalist (v0.376), and on the staves at the word-under-the-clef size, with `CHX()` extra room above (v0.377).
 - **Bass / Vocalist** (menu in the header, `bs_who`, remembered per device for all songs; the 🎓 button itself still shows for bass
   players only). *Bass*: a bar in the part's colour left of the clef replaces the pattern-name line, bar numbers sit on the staff right of
   the bar line, and the first word of the line's first bar stands under the clef. *Vocalist* (`renderVoc`, `vocFit`): chords, bar lines
