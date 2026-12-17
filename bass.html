@@ -1371,7 +1371,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
 {const w=$("#who");if(typeof BS_WHOS==="object")for(const o of[...w.options]){if(BS_WHOS.includes(o.value))o.hidden=false;else o.remove();}
   if(w.options.length<2)w.hidden=true;/* nothing to choose */
   w.value=VOC?"voc":PNO?"keys":DRUM?"drums":"bass";document.body.classList.toggle("voc",VOC);w.addEventListener("change",()=>{if(ALT||w.value==="drums"||w.value==="keys"){try{localStorage.setItem("bs_who",w.value);}catch{}Snd.stop();Player.stop();location.reload();return;}/* the drums are another set of notes: start the page again with them */
-  VOC=w.value==="voc";try{localStorage.setItem("bs_who",w.value);}catch{}document.body.classList.toggle("voc",VOC);w.blur();Player.showLevel();ARRKEY="";arrangePlan();if(VOC&&PSEL.kind==="pat")selPart({kind:"sec",sec:PSEL.t.sec},true);
+  VOC=w.value==="voc";try{localStorage.setItem("bs_who",w.value);}catch{}document.body.classList.toggle("voc",VOC);w.blur();Player.showLevel();ARRKEY="";arrangePlan();markRange();if(VOC&&PSEL.kind==="pat")selPart({kind:"sec",sec:PSEL.t.sec},true);
   if(VOC&&$("#parts").hidden&&$("#chords").hidden)showTab("parts");else if(!$("#parts").hidden){drawLines();if(!PLINES.some(l=>l===PCUR))$("#pdStaff").scrollTop=0;}});}
 {const g=$("#gearBtn"),p=$("#soundPop"),fit=()=>{if(!p.hidden)p.style.maxHeight=Math.max(120,innerHeight-p.getBoundingClientRect().top-8)+"px";},set=o=>{p.hidden=!o;g.setAttribute("aria-expanded",String(o));fit();};addEventListener("resize",fit);g.addEventListener("click",e=>{e.stopPropagation();set(p.hidden);});
   document.addEventListener("click",e=>{if(!p.hidden&&!p.contains(e.target))set(false);});document.addEventListener("keydown",e=>{if(e.key==="Escape")set(false);});}
