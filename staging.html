@@ -525,7 +525,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.387';
+const VERSION='0.388';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -565,6 +565,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.388':[
+    'School page: the thick dashed frame goes around a whole part when all of it is chosen, and around single patterns otherwise. With the whole song chosen every part has it. The thin dashed line around the map is gone.',
+  ],
   '0.387':[
     'School page: a chosen part that is also the one playing shows both frames: solid inside, dashed outside.',
   ],
