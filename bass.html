@@ -52,7 +52,7 @@ header h1{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsi
 .tabs button[aria-selected="true"]{background:var(--surface-2);color:var(--ink)}
 .tabs button[aria-selected="true"] b{background:var(--accent);color:var(--accent-ink)}
 .gear{flex:none}
-.pop{position:absolute;right:max(10px,2vw);top:calc(100% + 4px);background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .18);padding:10px 14px;display:flex;flex-direction:column;gap:2px;width:min(360px,calc(100vw - 20px))}#splitCtl input,#nsizeCtl input,#lsizeCtl input,#wsizeCtl input{flex:1 1 0;min-width:50px;width:50px}#splitCtl>*,#nsizeCtl>*,#lsizeCtl>*,#wsizeCtl>*{white-space:nowrap}#splitVal,#nsizeVal,#lsizeVal,#wsizeVal{font-size:.8rem}
+.pop{position:absolute;right:max(10px,2vw);top:calc(100% + 4px);background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .18);padding:10px 14px;display:flex;flex-direction:column;gap:2px;width:min(360px,calc(100vw - 20px))}#lsizeCtl input,#wsizeCtl input{flex:1 1 0;min-width:50px;width:50px}#nsizeCtl>*,#lsizeCtl>*,#wsizeCtl>*{white-space:nowrap}#nsizeVal,#lsizeVal,#wsizeVal{font-size:.8rem}
 .facts{color:var(--muted);font-size:.85rem;margin-bottom:4px}
 .facts b{color:var(--ink)}
 .ctl{display:inline-flex;align-items:center;gap:7px;color:var(--muted);min-height:40px}
@@ -148,6 +148,8 @@ input.hlsw:checked{background:#E8B800}input.hlsw:checked::after{left:16px}
    top 28%; tall = upright, the map in the top third. The control line is always right above the notes. Small phones held
    upright keep the plain scrolling page. tight = low rows: the section's name beside its patterns instead of above them */
 #parts.beside{flex-direction:row}#parts.beside>#plan{flex:0 0 calc(var(--split)*1% - 6px)}#parts.top>#plan,#parts.tall>#plan{flex:0 0 calc(var(--split)*1%)}/* --split: the map's share of the tab, set in the menu */
+.psplit{display:none}#parts.fit>.psplit{display:block;flex:none;position:relative;touch-action:none;z-index:2;height:16px;margin:-10px 0;cursor:row-resize}#parts.beside>.psplit{height:auto;width:16px;margin:0 -10px;cursor:col-resize}
+.psplit::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:4px;border-radius:2px;background:var(--line);transform:translate(-50%,-50%);transition:background .15s}#parts.beside>.psplit::after{width:4px;height:44px}.psplit:hover::after,.psplit.drag::after{background:var(--muted)}body.live .psplit{display:none!important}
 #parts.fit>#plan{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;padding:1px}#parts.fit>.pdet{min-height:0}
 #parts.fit>#plan .lap{flex:1 1 0;min-height:25px;max-height:78px;flex-direction:row;gap:6px}
 #parts.fit>#plan .sec.box{flex:var(--u) 1 auto;padding:2px 6px 4px;gap:2px}#parts.fit>#plan .sl{flex:none;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-size:.8rem}
@@ -264,7 +266,7 @@ body.bsload>header,body.bsload>main{display:none}#bsKey{flex:none;min-height:36p
 /* Rehearsal live: no map, no players; the notes get the screen and the live bar sits under them */
 #lvGo{white-space:nowrap;flex:none}#lvGo.on{border-color:var(--bad);color:var(--bad)}body.partsonly #lvGo{margin-left:auto}body.partsonly #lvGo:not([hidden])+.gear{margin-left:0}
 body.live{height:100dvh!important;overflow:hidden!important}body.live main{flex:1 1 0!important;min-height:0;padding-bottom:4px}body.live .panel{height:100%!important;overflow:hidden!important;padding:6px 8px}
-body.live #plan,body.live .prow .seg,body.live #pdSync,body.live #pdLoop,body.live #pdBass,body.live #splitCtl,body.live #parts .prow .grow{display:none!important}body.live .prow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.live .prow>*{flex:none}
+body.live #plan,body.live .prow .seg,body.live #pdSync,body.live #pdLoop,body.live #pdBass,body.live #psplit,body.live #parts .prow .grow{display:none!important}body.live .prow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.live .prow>*{flex:none}
 body.live .pdet{position:relative;flex:1 1 0!important;min-height:0!important}body.live .pstaff{flex:1 1 0!important;min-height:0!important;max-height:none!important;position:relative;overflow-anchor:none;scroll-behavior:auto}
 .lvbar{fill:var(--hl);opacity:.38;pointer-events:none}
 #liveBar{flex:none;background:var(--surface);border-top:1px solid var(--line);padding:5px max(8px,1.6vw) calc(5px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px}
@@ -287,8 +289,8 @@ body.live #pdStaff .phl{display:none}
   <select id="who" aria-label="Who is practising" title="Bass: the bass notes. Drums: the drum notes. Vocalist: the lyrics"><option value="bass">Bass</option><option value="drums" hidden>Drums</option><option value="keys" hidden>Keys</option><option value="voc">Vocalist</option></select>
   <select id="bsKey" aria-label="Key" title="The key: the notes, chords, recording and stems all follow it" hidden></select>
   <nav class="tabs" role="tablist" aria-label="Steps"><button role="tab" data-t="parts"><b>1</b>Parts</button><button role="tab" data-t="chords" class="nodrum"><b>2</b>Chords</button><button role="tab" data-t="learn" class="bassonly"><b>3</b>Learn</button><button role="tab" data-t="song" class="bassonly"><b>4</b>Song</button></nav>
-  <button class="btn sm gear" id="gearBtn" aria-expanded="false" aria-controls="soundPop" aria-label="Sound settings">⚙<span class="gl"> Sound</span></button>
-  <div class="pop" id="soundPop" role="group" aria-label="Sound settings" hidden>
+  <button class="btn sm gear" id="gearBtn" aria-expanded="false" aria-controls="soundPop" aria-label="Settings">⚙<span class="gl"> Settings</span></button>
+  <div class="pop" id="soundPop" role="group" aria-label="Settings" hidden>
     <div class="facts" id="bsFacts"></div>
     <label class="ctl" for="tempo">Tempo <input id="tempo" type="range" min="60" max="120" step="5" value="100"><span id="tempoVal" class="mono">100%</span></label>
     <label class="ctl" for="chd"><input id="chd" type="checkbox"> Backing chords</label>
@@ -296,8 +298,7 @@ body.live #pdStaff .phl{display:none}
     <div class="ctl" style="flex-wrap:wrap" title="Makes the bass heard on a phone or tablet speaker. Off is better with earphones or real speakers"><label for="oct">Small speakers (hear the bass)</label> <select id="oct"><option value="auto">Automatic</option><option value="1">On</option><option value="0">Off</option></select><span id="octNow" class="small muted" aria-live="polite" style="flex-basis:100%"></span><button class="btn sm" id="octAsk" hidden title="The browser only names wired earphones to pages that may use the microphone. Nothing is recorded">Notice wired earphones too</button></div>
     <label class="ctl bassonly nodrum" for="pdLbl">Marks under the notes <select id="pdLbl" aria-label="Marks under the notes" title="What is written under each note"><option value="none">No marks</option><option value="note">Note names</option><option value="chord">From the root</option><option value="deg">Key degrees</option></select></label>
     <label class="ctl sw-ctl bassonly nodrum" for="mnHl" title="Yellow behind notes to watch: outside the key, leading notes, pattern changes"><input id="mnHl" type="checkbox" class="hlsw"> Highlights</label>
-    <div class="ctl" id="splitCtl" hidden><label for="split" style="white-space:nowrap">Song map</label> <input id="split" type="range" min="10" max="65" step="1" aria-label="Song map size, the notes get the rest"><span id="splitVal" class="mono"></span><button class="btn sm" id="splitReset" title="Back to the usual size">Reset</button></div>
-    <div class="ctl bassonly" id="nsizeCtl"><label for="nsize" style="white-space:nowrap">Notes size</label> <input id="nsize" type="range" min="0" max="4" step="1" aria-label="Notes size: bars in a line, 1, 2, 4, 6 or 8"><span id="nsizeVal" class="mono"></span><button class="btn sm" id="nsizeReset" title="The size that fits 4 bars in a line, when that is still readable">Reset</button></div>
+    <label class="ctl bassonly" id="nsizeCtl" for="nsize">Bars in a line <select id="nsize" aria-label="Bars in a line"><option value="">Automatic</option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6">6</option></select><span id="nsizeVal" class="small muted"></span></label>
     <div class="ctl bassonly" id="wsizeCtl"><label for="wsize" style="white-space:nowrap">Lyrics size</label> <input id="wsize" type="range" min="70" max="250" step="10" aria-label="Size of the word under the clef"><span id="wsizeVal" class="mono"></span><button class="btn sm" id="wsizeReset" title="Back to the usual size">Reset</button></div>
     <div class="ctl voconly" id="lsizeCtl"><label for="lsize" style="white-space:nowrap">Lyrics size</label> <input id="lsize" type="range" min="-30" max="30" step="5" aria-label="Lyrics size, smaller fits more bars in a line"><span id="lsizeVal" class="mono"></span><button class="btn sm" id="lsizeReset" title="Back to the usual size">Reset</button></div>
     <label class="ctl" for="frm"><input id="frm" type="checkbox"> Tablet frame (4:3)</label>
@@ -307,6 +308,7 @@ body.live #pdStaff .phl{display:none}
 <main>
 <section class="panel" id="parts" role="tabpanel" aria-label="The parts">
   <div class="laps" id="plan"></div>
+  <div class="psplit" id="psplit" role="separator" aria-label="Drag to share the room between the song map and the notes (double-tap: usual size)" title="Drag to resize · double-tap: usual size"></div>
   <div class="pdet" id="pdet"><div class="prow"><h3 id="pdTitle"></h3><span class="muted" id="pdBars"></span><span class="grow"></span><span class="pick bassonly" title="Level: how much of the part to show"><b id="pdLvlT"></b><select id="pdLvl" aria-label="Level"></select></span><div class="seg plays" role="group" aria-label="Play"><button id="ppPat" class="bassonly"></button><button id="ppPart"></button><button id="ppSong"></button></div><button class="pick loop" id="pdLoop" type="button" aria-pressed="false" title="Loop: repeat the chosen part or pattern, with 4 ticks before each round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 1.5l5 4.5-5 4.5V7.500H7A2.500 2.500 0 0 0 4.500 10v2h-3v-2A5.500 5.500 0 0 1 7 4.500h10zM7 22.500l-5-4.500 5-4.500v3h10a2.500 2.500 0 0 0 2.500-2.500v-2h3v2a5.500 5.500 0 0 1-5.500 5.500H7z"/></svg><small>Loop</small></button><span class="bassmix" id="pdBass" hidden><span class="small muted">Bass</span><span class="seg" role="group"><button data-b="0">M</button><button data-b="50">0.5</button><button data-b="100">1</button><button data-b="150">1.5</button><button data-b="S">S</button></span></span><span class="pick sync" id="pdSync" hidden title="If the marker reaches the beat before or after you hear it, change it here"><small>Sync</small><b id="syVal"></b><select id="sySel" aria-label="Sync: move the marker, in milliseconds"></select></span><button class="btn bassonly" id="pdLearn">Learn →</button></div><div class="pstaff" id="pdStaff" tabindex="0" aria-label="The notes or lyrics of the selected part"></div></div>
 </section>
 
@@ -1059,9 +1061,14 @@ function fitNames(mini){for(const s of ROWS.flat())SECBOX[s].querySelector(".sn"
 const SPLIT0={beside:33,top:24,tall:21},SPLIT=(()=>{try{return JSON.parse(localStorage.getItem("bs_split"))||{};}catch{return{};}})();let SHAPE="";
 const splitOf=m=>{const v=+SPLIT[m];return v>=10&&v<=65?v:SPLIT0[m];};
 function setSplit(v){arrangePlan();if(!SHAPE)return;if(v==null)delete SPLIT[SHAPE];else SPLIT[SHAPE]=v;try{localStorage.setItem("bs_split",JSON.stringify(SPLIT));}catch{}arrangePlan();}
-$("#split").addEventListener("input",e=>setSplit(+e.target.value));$("#splitReset").addEventListener("click",()=>setSplit(null));
+/* the line between the map and the notes: drag it to share the room (10-65 % to the map); double-tap = the usual size */
+{const h=$("#psplit");let raf=0,v=null;const at=e=>{const r=$("#parts").getBoundingClientRect(),b=SHAPE==="beside";return Math.round(Math.max(10,Math.min(65,b?(e.clientX-r.left)/r.width*100:(e.clientY-r.top)/r.height*100)));};
+  h.addEventListener("pointerdown",e=>{if(!SHAPE)return;e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add("drag");});
+  h.addEventListener("pointermove",e=>{if(!h.classList.contains("drag"))return;v=at(e);cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>setSplit(v));});
+  const up=()=>{if(!h.classList.contains("drag"))return;h.classList.remove("drag");if(v!=null){cancelAnimationFrame(raf);setSplit(v);v=null;}};h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up);
+  h.addEventListener("dblclick",()=>setSplit(null));}
 function arrangePlan(){const W=document.body.clientWidth,H=document.body.clientHeight,P=$("#parts"),box=$("#plan"),mode=W<560?"":W/H>=1.6?"beside":W>=H?"top":"tall";
-  SHAPE=mode;$("#splitCtl").hidden=!mode;if(mode){const v=splitOf(mode);P.style.setProperty("--split",v);$("#split").value=v;$("#splitVal").textContent=v+"%";$("#splitReset").disabled=SPLIT[mode]==null;}
+  SHAPE=mode;if(mode)P.style.setProperty("--split",splitOf(mode));
   const key=[W,H,mode,splitOf(mode),box.clientWidth>0,VOC].join();if(key===ARRKEY)return;ARRKEY=key;
   /* every name in full when there is room for all of them, else the mini map */
   if(!layPlan(mode,H,false))layPlan(mode,H,true);}
@@ -1110,18 +1117,18 @@ function noteFit(cw,L){const p=barPad(L),w=(n,s)=>LM+n*(16*s+p),n0=cw>=750?4:cw>
   let n,k;if(NBARS.includes(set)){n=set;const r=cw/w(n,SPX0);k=r>=.9?Math.min(1.6,r):Math.min(.9,cw/w(n,SPMIN));}
   else{k=n0<4&&k4>=.48?k4:k0;n=[...NBARS].reverse().find(n=>w(n,SPMIN)*k<=cw*1.004)||1;k=Math.min(k,cw/w(n,SPMIN));}
   return{n,k,sp:Math.max(SPMIN,Math.min(SPMAX,((cw/k-LM)/n-p)/16)),set};}
-const NBARS=[1,2,4,6,8];
+const NBARS=[1,2,4,6];
 const EVEN=[16,14,12,10,8,6,4,2];/* bars in a line: the most that fit */
 let NSRAF=0;function setNsize(v){const k=SHAPE||"phone";if(v==null)delete NSIZE[k];else NSIZE[k]=v;try{localStorage.setItem("bs_nbars",JSON.stringify(NSIZE));}catch{}
   cancelAnimationFrame(NSRAF);NSRAF=requestAnimationFrame(()=>{const b=$("#pdStaff"),r=b.scrollTop/(b.scrollHeight||1);drawLines();b.scrollTop=r*b.scrollHeight;});}
-$("#nsize").addEventListener("input",e=>setNsize(NBARS[+e.target.value]));$("#nsizeReset").addEventListener("click",()=>setNsize(null));
+$("#nsize").addEventListener("change",e=>setNsize(e.target.value?+e.target.value:null));
 $("#wsize").addEventListener("input",e=>setWsize(+e.target.value));$("#wsizeReset").addEventListener("click",()=>setWsize(0));
 $("#lsize").addEventListener("input",e=>setLsize(+e.target.value));$("#lsizeReset").addEventListener("click",()=>setLsize(0));
 /* lines of a few bars, starting again at each pattern; every line the same scale. The selected part comes first, then the rest of the song, faded */
 function drawLines(){const box=$("#pdStaff"),cw=box.clientWidth-10;if(!PSEL||cw<=0)return;PW=box.clientWidth;box.textContent="";PLINES=[];PCUR=null;
   const L=PLVL,F=VOC?vocFit(cw):noteFit(cw,L),n=F.n;
   if(VOC){$("#lsize").value=F.set;$("#lsizeVal").textContent=`${F.set>0?"+":""}${F.set}% · ${n} bar${n>1?"s":""}`;$("#lsizeReset").disabled=!F.set;}else{const ws=WSIZE[SHAPE||"phone"];$("#wsize").value=ws||100;$("#wsizeVal").textContent=(ws||100)+"%";$("#wsizeReset").disabled=!ws;
-  $("#nsize").value=NBARS.indexOf(n);$("#nsize").setAttribute("aria-valuetext",`${n} bars in a line`);$("#nsizeVal").textContent=`${n} bar${n>1?"s":""} a line`;$("#nsizeReset").disabled=F.set==null;}
+  $("#nsize").value=NBARS.includes(F.set)?String(F.set):"";$("#nsizeVal").textContent=NBARS.includes(F.set)?"":`(now ${n})`;}
   if(VOC&&!PIECES.length)box.append(el("div",{class:"nolyr"},"This song has no timed lyrics yet, so only the chords are shown."));
   SPX=F.sp;try{for(const t of groups()){if(t.a<PSEL.a)continue;
     for(let a=t.a;a<=t.b;a+=n){const b=Math.min(t.b,a+n-1),line=el("div",{class:"pline"}),sp=markAttn(span(a,b,Array.from({length:b-a+1},(_,k)=>lvBar(t,L,a+k))),L);box.append(line);

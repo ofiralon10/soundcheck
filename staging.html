@@ -477,7 +477,7 @@
 
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.374';
+const VERSION='0.375';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -517,6 +517,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.375':[
+    'School page: the ⚙ button is now Settings. Drag the line between the song map and the notes to share the room (double-tap it for the usual size), and pick 1, 2, 4 or 6 bars in a line in Settings.',
+  ],
   '0.374':[
     'Sign in with your Google account: one tap, no email to wait for. Use the Google account of the email the band added you with. The email link is still there for anyone without Google.',
   ],
