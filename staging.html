@@ -5349,8 +5349,9 @@ const BK_CREDIT=/^(words|music|lyrics|words and music|music and lyrics|by|arrang
 function bookStrongCredit(t){ return /^(words|music|lyrics)\b.*\bby\b|^(arranged|arr\.?) by\b|^(מילים|לחן)/i.test(String(t||'').replace(/^[^\p{L}]+/u,'')); }
 function bookIsCredit(t){ return BK_CREDIT.test(String(t||'').replace(/^[^\p{L}]+/u,'')); }
 // lines that come back on many pages (a download site's watermark, a running header) are not titles
-function bookStrip(pages){ const N=pages.length; if(N<4) return pages; const cnt={}; pages.forEach(ls=>{ new Set(ls.map(l=>sfuNorm(l.text))).forEach(k=>{cnt[k]=(cnt[k]||0)+1;}); });
-  return pages.map(ls=>ls.filter(l=>{const k=sfuNorm(l.text); return k&&(cnt[k]<Math.max(3,N*.3)||bookIsCredit(l.text));})); }
+function bookStrip(pages){ const N=pages.length,hs=pages.flat().map(l=>l.h).filter(h=>h>0).sort((a,b)=>a-b),body=hs.length?hs[Math.floor(hs.length/2)]:0; if(N<4){ const r=pages.slice(); r.body=body; return r; }
+  const cnt={}; pages.forEach(ls=>{ new Set(ls.map(l=>sfuNorm(l.text))).forEach(k=>{cnt[k]=(cnt[k]||0)+1;}); });
+  const r=pages.map(ls=>ls.filter(l=>{const k=sfuNorm(l.text),c=cnt[k]||0; if(!k) return false; if(bookIsCredit(l.text)) return true; return !(c>=Math.max(3,N*.6)||(c>=Math.max(3,N*.3)&&(l.y>(l.ph||1)*.85||l.y<(l.ph||1)*.06)));})); r.body=body; return r; }
 function bookTitleCase(t){ t=String(t||'').replace(/\s+/g,' ').trim(); if(/[a-z]/.test(t)||!/[A-Z]/.test(t)) return t; return t.toLowerCase().replace(/(^|[\s(\-"'/])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()); }
 // a contents page: several lines "Title ..... 12" (or "12 Title") in the first pages. Returns [{title,n}] sorted by printed page, or null
 function bookContents(pages){ const N=pages.length,out=[],seen=new Set(),all=[]; let last=0;
@@ -5360,7 +5361,8 @@ function bookContents(pages){ const N=pages.length,out=[],seen=new Set(),all=[];
       if(!m&&/[.·…_]{3,}/.test(t)&&/\p{L}{2}/u.test(t.split(/[.·…_]{3,}/)[0])){ title=t; n=0; m=true; }
       if(!m) return; title=title.split(/\s*[.·…_]{2,}/)[0]; let tw=title.trim().split(/\s+/); while(tw.length>1&&/^[a-z.,:;·…_]{5,}$/.test(tw[tw.length-1])&&/(.)\1/.test(tw[tw.length-1])&&/^[ocenrsuvwmia.,:;·…_]+$/.test(tw[tw.length-1])) tw.pop(); title=tw.join(' ');
       title=title.replace(/[\s.·•…_\-–—:]+$/,'').trim(); if(title.replace(/[^\p{L}\d]/gu,'').length<2||n>N+40) return; es.push({title:bookTitleCase(title),n}); });
-    const nn=es.filter(e=>e.n); if(nn.length>=3&&es.length>=.35*ls.length){ es.forEach(e=>{const k=sfuNorm(e.title);if(!seen.has(k)){seen.add(k);all.push(e.title);if(e.n)out.push(e);}}); last=i+1; } else if(last&&i>last) break; }
+    const nn=es.filter(e=>e.n),dt=new Set(nn.map(e=>sfuNorm(e.title))).size; let up=0; for(let k=1;k<nn.length;k++) if(nn[k].n>=nn[k-1].n) up++;
+    if(dt>=3&&dt>=.7*nn.length&&up>=.7*(nn.length-1)&&es.length>=.35*ls.length){ es.forEach(e=>{const k=sfuNorm(e.title);if(!seen.has(k)){seen.add(k);all.push(e.title);if(e.n)out.push(e);}}); last=i+1; } else if(last&&i>last) break; }
   if(out.length<3) return null; out.sort((a,b)=>a.n-b.n); out.last=last; out.all=all; return out; }
 function bookTop(ls){ const ph=(ls[0]&&ls[0].ph)||1; return ls.filter(l=>l.y<=ph*.38).map(l=>l.text).join(' '); }
 // place each contents entry on a page: find the page-number offset where most titles are at the top of their page, then check each one ±2 pages
@@ -5380,7 +5382,7 @@ function bookDetect(pages,outline,songs,scan){ const N=pages.length;
   const ol=(outline||[]).filter(o=>o.page>=1&&o.page<=N&&String(o.title||'').trim());
   if(ol.length>=2){ const by={}; for(const o of ol){ const prev=by[o.page]; if(!prev||(!bookBestSong(prev.name,songs)&&bookBestSong(o.title,songs))||(!bookBestSong(prev.name,songs)&&!bookBestSong(o.title,songs)))by[o.page]={page:o.page,name:String(o.title).trim()}; } return Object.values(by).sort((a,b)=>a.page-b.page); }
   const ents=bookContents(pages); let placed=null; if(ents){ const pl=bookPlace(ents,pages); if(pl.length>=2) placed=pl; }
-  const hs=pages.flat().map(l=>l.h).filter(h=>h>0).sort((a,b)=>a-b),body=hs.length?hs[Math.floor(hs.length/2)]:0,out=[];let lastKey='';
+  const hs=pages.flat().map(l=>l.h).filter(h=>h>0).sort((a,b)=>a-b),body=pages.body||(hs.length?hs[Math.floor(hs.length/2)]:0),out=[];let lastKey='';
   let creditPages=0; const credit={test:bookIsCredit};
   pages.forEach((lines,i)=>{ if(!lines.length)return; const ph=lines[0].ph||1,top=lines.filter(l=>l.y<=ph*(scan?.32:.3)),ok=l=>/\p{L}{2}/u.test(l.text)&&l.text.length<=70&&!credit.test(l.text);
     let name=null; const ci=top.findIndex(l=>credit.test(l.text)); if(ci>=0){ const above=top.slice(0,ci).filter(l=>ok(l)||/^[\p{L}\d!?' ]{2,}$/u.test(l.text)).sort((a,b)=>b.h-a.h||b.y-a.y)[0]; if(above) name=above.text; }
@@ -5391,7 +5393,7 @@ function bookDetect(pages,outline,songs,scan){ const N=pages.length;
   const det=(creditPages>=3?out.filter(o=>o.cr):out).map(o=>({page:o.page,name:o.name,cr:o.cr}));
   if(!placed) return det.filter(o=>o.name||o.cr).map(o=>({page:o.page,name:o.name}));
   /* songs the contents list missed (or OCR could not read there) but whose page has a credit line */
-  det.forEach(o=>{ if(o.cr&&!placed.some(x=>x.page===o.page)&&!(o.name&&placed.some(x=>x.name&&(sfuScore(x.name,'',o.name)>=.85||sfuScore(o.name,'',x.name)>=.85)))) placed.push({page:o.page,name:o.name}); });
+  det.forEach(o=>{ if((o.cr||(!scan&&o.name&&o.page>(ents.last||0)))&&!placed.some(x=>x.page===o.page)&&!(o.name&&placed.some(x=>x.name&&(sfuScore(x.name,'',o.name)>=.85||sfuScore(o.name,'',x.name)>=.85)))) placed.push({page:o.page,name:o.name}); });
   placed.sort((a,b)=>a.page-b.page);
   const left=(ents.all||[]).filter(t=>!placed.some(x=>x.name&&sfuNorm(x.name)===sfuNorm(t))); placed.forEach(x=>{ if(!x.name&&left.length) x.name=left.shift(); });
   return placed; }
@@ -5425,8 +5427,8 @@ function BookImport({state,update,onClose}){
       let outline=[]; try{ const walk=async(items)=>{for(const o of items||[]){let dest=o.dest;if(typeof dest==='string')dest=await d.getDestination(dest);if(Array.isArray(dest)&&dest[0]){try{const pi=typeof dest[0]==='number'?dest[0]:await d.getPageIndex(dest[0]);outline.push({title:o.title,page:pi+1});}catch(_){}} await walk(o.items);}}; await walk(await d.getOutline()); }catch(_){}
       const meta=bookMeta(f.name.replace(/\.pdf$/i,'')); if(meta.ftype) setFtype(meta.ftype); setArtist(meta.artist); setAlbum(meta.album);
       let pages=[]; for(let p=1;p<=d.numPages;p++){ setProg('Reading page '+p+' / '+d.numPages); const pg=await d.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent(); pages.push(bookLines(tc.items,vp.height)); }
-      pages=bookStrip(pages); let scan=false;
-      if(outline.length<2&&pages.filter(ls=>ls.length>=2).length<d.numPages*.5){ scan=true; /* a scanned book: read the top of each page (and the first pages whole, for a contents page) with OCR */
+      const raw=pages; pages=bookStrip(pages); let scan=false;
+      if(outline.length<2&&raw.filter((ls,i)=>ls.length>=5||pages[i].length>=1).length<d.numPages*.5){ scan=true; /* a scanned book: read the top of each page (and the first pages whole, for a contents page) with OCR */
         setProg('Loading the text reader…'); await sfuLoadScriptOnce(BK_OCR); const lang=/[\u0590-\u05ff]/.test(f.name)?'heb+eng':'eng';
         const ws=await Promise.all([0,1].map(()=>window.Tesseract.createWorker(lang))); const op=[]; let done=0;
         const ocr=async(w,pg,v1,frac,width)=>{ const sc=width/v1.width,vp=pg.getViewport({scale:sc}); const c=document.createElement('canvas'); c.width=vp.width|0; c.height=(vp.height*frac)|0; const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:cx,viewport:vp}).promise;
