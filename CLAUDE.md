@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.402**.
+  to confirm a deploy landed. Current version: **0.403**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -459,6 +459,10 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
   contents titles in order (DP; a heading read on the page steers it via `bookSim`, a clean heading unlike the title wins). Pages 1–10
   without a credit line are also OCR'd whole and merged with the top-strip lines (dedup by `bookSim`). Result on that book: 13/13
   songs, right pages, names filled (one OCR-garbled name). Test replay: scratchpad `booktest/cpr.js` + `cp.json`.
+- **v0.403**: OCR pages render with `intent:'print'` (PDF.js otherwise waits on requestAnimationFrame, which stops in a hidden tab, so
+  reading froze when the user switched windows); a screen Wake Lock is held while reading/saving. Save splits every song first, then
+  uploads **3 at a time** with MB progress (`ref.put` state_changed) — the upload is the slow part (a 20 MB scan splits in 0.14 s).
+  The Save/Cancel bar is sticky at the bottom of the dialog.
 - `bookMeta(fileName)` fills artist / album / file type from names like "Coldplay - Viva La Vida (Piano Songbook)".
 
 ### Gallery tab (formerly "Album")

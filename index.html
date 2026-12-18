@@ -538,7 +538,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback,useMemo} = React;
-const VERSION='0.402';
+const VERSION='0.403';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -578,6 +578,11 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.403':[
+    'Music book: the Save and Cancel buttons stay at the bottom of the screen while you scroll the list of songs.',
+    'Music book: saving uploads three songs at a time and shows how many MB are done.',
+    'Music book: reading a scanned book keeps going while you switch to another window, and the screen stays on while it reads and saves.',
+  ],
   '0.402':[
     'Library songs are now stored one by one instead of inside the band\'s main record, so the library can grow large without slowing down every save. Existing entries move over by themselves the first time the Library is opened.',
   ],
@@ -5473,7 +5478,7 @@ function BookImport({lib,update,onClose}){
       if(outline.length<2&&raw.filter((ls,i)=>ls.length>=5||pages[i].length>=1).length<d.numPages*.5){ scan=true; /* a scanned book: read the top of each page (and the first pages whole, for a contents page) with OCR */
         setProg('Loading the text reader…'); await sfuLoadScriptOnce(BK_OCR); const lang=/[\u0590-\u05ff]/.test(f.name)?'heb+eng':'eng';
         const ws=await Promise.all([0,1].map(()=>window.Tesseract.createWorker(lang))); const op=[]; let done=0;
-        const ocr=async(w,pg,v1,frac,width)=>{ const sc=width/v1.width,vp=pg.getViewport({scale:sc}); const c=document.createElement('canvas'); c.width=vp.width|0; c.height=(vp.height*frac)|0; const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:cx,viewport:vp}).promise;
+        const ocr=async(w,pg,v1,frac,width)=>{ const sc=width/v1.width,vp=pg.getViewport({scale:sc}); const c=document.createElement('canvas'); c.width=vp.width|0; c.height=(vp.height*frac)|0; const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height); /* intent 'print': PDF.js then draws without waiting for animation frames, which stop while the tab is hidden */ await pg.render({canvasContext:cx,viewport:vp,intent:'print'}).promise;
           const {data}=await w.recognize(c); c.width=c.height=0; return (data.lines||[]).map(l=>({text:l.text.replace(/\s+/g,' ').trim(),h:(l.bbox.y1-l.bbox.y0)/sc,y:l.bbox.y0/sc,ph:v1.height,cf:l.confidence}))
             .filter(l=>{ const t=l.text.replace(/\s/g,''),lt=(t.match(/[\p{L}\d]/gu)||[]).length; return l.cf>30&&lt>=2&&lt>=.6*t.length; }); };
         /* two readers side by side; the top third of each page alone (staves confuse OCR of a whole page), and a whole page only when its top looks like a contents list */
@@ -5492,12 +5497,21 @@ function BookImport({lib,update,onClose}){
   const chosen=rows.filter(r=>r.on&&(r.entryId||(r.title||'').trim()));
   const save=async()=>{ setPhase('save');setMsg('');
     try{ await sfuLoadScriptOnce(BK_PDFLIB); const {PDFDocument}=window.PDFLib; const src=await PDFDocument.load(bytesRef.current.slice(0),{ignoreEncryption:true});
-      const adds=[]; let i=0;
-      for(const r of chosen){ i++; const ex=r.entryId&&lib.find(e=>e.id===r.entryId),title=ex?ex.title:r.title.trim(); setProg('Saving '+i+' / '+chosen.length+': '+title);
+      /* split all songs first (fast), then upload 3 at a time with byte progress: the upload is what takes the time */
+      const jobs=[];
+      for(const r of chosen){ const ex=r.entryId&&lib.find(e=>e.id===r.entryId),title=ex?ex.title:r.title.trim();
         const out=await PDFDocument.create(); const idx=[];for(let p=r.page;p<=r.to;p++)idx.push(p-1); (await out.copyPages(src,idx)).forEach(pg=>out.addPage(pg));
         const bytes=await out.save(); const name=(title+(ftype?' - '+ftype:'')+' - '+bookName+'.pdf').replace(/[\\/:*?"<>|]+/g,' ');
-        const id=uid(),up=await uploadFileToStorage('lib-'+id,new File([bytes],name,{type:'application/pdf'}));
-        adds.push({entryId:ex?ex.id:'',title,f:{id,kind:'upload',name,url:up.url,path:up.path,size:bytes.length,mime:'application/pdf',ftype:ftype.trim(),book:{name:bookName,from:r.page,to:r.to}}}); }
+        jobs.push({r,ex,title,bytes,name,id:uid()}); }
+      const total=jobs.reduce((a,j)=>a+j.bytes.length,0),sent=jobs.map(()=>0),mb=n=>(n/1048576).toFixed(1); let done=0;
+      const show=()=>setProg('Uploading '+done+' / '+jobs.length+' songs · '+mb(sent.reduce((a,b)=>a+b,0))+' of '+mb(total)+' MB');
+      show(); const adds=new Array(jobs.length); let next=0;
+      const worker=async()=>{ while(next<jobs.length){ const k=next++, j=jobs[k];
+        const path='files/'+BOARD+'/lib-'+j.id+'-'+j.name.replace(/[^\w.\-]+/g,'_'), ref=storage.ref().child(path);
+        const task=ref.put(new File([j.bytes],j.name,{type:'application/pdf'})); task.on('state_changed',sn=>{ sent[k]=sn.bytesTransferred; show(); });
+        await task; const url=await ref.getDownloadURL(); sent[k]=j.bytes.length; done++; show();
+        adds[k]={entryId:j.ex?j.ex.id:'',title:j.title,f:{id:j.id,kind:'upload',name:j.name,url,path,size:j.bytes.length,mime:'application/pdf',ftype:ftype.trim(),book:{name:bookName,from:j.r.page,to:j.r.to}}}; } };
+      await Promise.all([worker(),worker(),worker()]);
       const old=[],byId={},touched=new Set(),now=new Date().toISOString(); lib.forEach(e=>{ byId[e.id]=libEntryNorm(JSON.parse(JSON.stringify(e))); });
       for(const a of adds){ let e=a.entryId&&byId[a.entryId];
         if(!e) e=Object.values(byId).find(x=>sfuNorm(x.title)===sfuNorm(a.title)&&(!artist.trim()||!x.artist||sfuNorm(x.artist)===sfuNorm(artist)));
@@ -5509,6 +5523,11 @@ function BookImport({lib,update,onClose}){
       old.forEach(deleteStoragePath);
       setProg(''); setPhase('done'); setMsg('Saved '+adds.length+' song PDF'+(adds.length===1?'':'s')+' to the Library.');
     }catch(e){ setPhase('review'); setProg(''); setMsg('Saving failed: '+((e&&e.message)||e)); } };
+  /* keep the screen on while reading or saving: a phone that sleeps (or switches apps) stops the page */
+  useEffect(()=>{ if(!(phase==='read'||phase==='save')||!navigator.wakeLock) return; let lk=null,gone=false;
+    const get=()=>navigator.wakeLock.request('screen').then(l=>{ if(gone) l.release(); else lk=l; }).catch(()=>{});
+    const vis=()=>{ if(document.visibilityState==='visible') get(); }; get(); document.addEventListener('visibilitychange',vis);
+    return ()=>{ gone=true; document.removeEventListener('visibilitychange',vis); if(lk) lk.release().catch(()=>{}); }; },[phase]);
   const libOpts=[...lib].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
   return <div className="modalwrap" onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
     <div className="modalcard" style={{maxHeight:'92vh',overflowY:'auto',maxWidth:720,width:'100%'}}>
@@ -5541,9 +5560,9 @@ function BookImport({lib,update,onClose}){
           </div>
           <button className="btn ghost sm" aria-label="Remove this song start" onClick={()=>toggle(r.page)}>✕</button>
         </div>)}
-        <div style={{display:'flex',flexDirection:'column',gap:9,marginTop:10}}>
-          <button className="btn" disabled={!chosen.length} onClick={save}>Save {chosen.length} song PDF{chosen.length===1?'':'s'} to the Library</button>
-          <button className="btn ghost" onClick={onClose}>Cancel</button>
+        <div style={{position:'sticky',bottom:0,zIndex:2,display:'flex',gap:9,margin:'10px 0 0',padding:'10px 0',background:'var(--surface)',borderTop:'1px solid var(--line-2)',boxShadow:'0 -8px 16px rgba(0,0,0,.35)'}}>
+          <button className="btn" style={{flex:'1 1 auto',width:'auto'}} disabled={!chosen.length} onClick={save}>Save {chosen.length} song PDF{chosen.length===1?'':'s'} to the Library</button>
+          <button className="btn ghost" style={{flex:'0 0 auto',width:'auto'}} onClick={onClose}>Cancel</button>
         </div>
       </React.Fragment>}
       {phase==='done'&&<button className="btn" onClick={onClose}>Done</button>}
