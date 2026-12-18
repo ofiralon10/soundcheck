@@ -415,6 +415,11 @@
   .lib-body{flex:1;min-width:0;cursor:pointer;direction:ltr;text-align:left}.lib-title{font-weight:600;overflow-wrap:anywhere}.lib-meta{font-size:12px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 8px}
   .lib-tag{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}.lib-note{white-space:pre-wrap;font-size:13.5px;margin-top:7px;overflow-wrap:anywhere}
   .lib-songs{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow-y:auto;padding:2px}.lib-songs .chip{cursor:pointer;direction:ltr}.lib-songs .chip.on{background:var(--accent,#2DD4BF);color:#000;border-color:transparent}
+  .bk-row{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:7px;background:var(--surface)}.bk-row.skip{opacity:.55}
+  .bk-thumb{flex:none;width:52px;height:70px;background:#fff;border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer}.bk-thumb canvas{max-width:100%;max-height:100%}
+  .bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;max-height:52vh;overflow-y:auto;padding:2px}
+  .bk-pg{position:relative;aspect-ratio:.72;background:#fff;border-radius:5px;overflow:hidden;cursor:pointer;border:3px solid transparent;display:flex;align-items:center;justify-content:center}.bk-pg canvas{max-width:100%;max-height:100%}
+  .bk-pg.start{border-color:#FFD60A}.bk-pg .n{position:absolute;left:3px;bottom:2px;font-size:10px;color:#000;background:rgba(255,255,255,.8);padding:0 3px;border-radius:3px}.bk-pg .t{position:absolute;left:0;right:0;top:0;font-size:10px;background:#FFD60A;color:#000;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
   .lib-mark{background:rgba(255,214,10,.45);color:inherit;border-radius:3px}
   .empty{text-align:center;padding:46px 24px;color:var(--muted)}
   .empty .big{font-family:var(--display);font-weight:600;font-size:16px;color:var(--text);margin-bottom:6px}
@@ -533,7 +538,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback,useMemo} = React;
-const VERSION='0.396';
+const VERSION='0.397';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -573,6 +578,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.397':[
+    'Library: Add music book. Choose a PDF of many songs: it finds where each song starts, you check the split, and each song gets its own PDF in its files.',
+  ],
   '0.396':[
     'New Library tab: keep links, files and notes about your songs and their artists, tie them to songs, and find anything with one search, including the files already in your songs.',
   ],
@@ -5216,7 +5224,7 @@ function Library({state,update,goSong}){
   const artists=useMemo(()=>[...new Set(songs.map(s=>(s.artist||'').trim()).filter(Boolean).concat((state.library||[]).map(i=>(i.artist||'').trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b)),[songs,state.library]);
   const [q,setQ]=useState(''); const [kind,setKind]=useState('all'); const [sort,setSort]=useState('new');
   const [form,setForm]=useState(null); const [busy,setBusy]=useState(false); const [err,setErr]=useState('');
-  const [openId,setOpenId]=useState(null); const [menu,setMenu]=useState(null); const [confirmDel,setConfirmDel]=useState(null);
+  const [openId,setOpenId]=useState(null); const [menu,setMenu]=useState(null); const [confirmDel,setConfirmDel]=useState(null); const [book,setBook]=useState(false);
   const closeForm=useCallback(()=>{setForm(null);setErr('');},[]); useBackHandler(!!form,closeForm);
   const toks=libTokens(q);
   let items=(state.library||[]).filter(it=>(kind==='all'||it.kind===kind)&&libMatch(it,toks,songsById));
@@ -5262,7 +5270,8 @@ function Library({state,update,goSong}){
         </select>
       </div>
       <div className="lib-kinds">{LIB_KINDS.map(([k,l])=><button key={k} type="button" className={'chip'+(kind===k?' on':'')} onClick={()=>setKind(k)}>{l}</button>)}</div>
-      {kind!=='songfiles' && <div className="add-bar"><button className="btn ghost" onClick={startAdd}>+ Add to library</button></div>}
+      {kind!=='songfiles' && <div className="add-bar" style={{display:'flex',gap:8}}><button className="btn ghost" onClick={startAdd}>+ Add to library</button><button className="btn ghost" onClick={()=>setBook(true)}>📚 Add music book</button></div>}
+      {book && <BookImport state={state} update={update} onClose={()=>setBook(false)}/>}
       {kind!=='songfiles' && items.length===0 &&
         <div className="empty"><div className="big">{total?'Nothing found':'The library is empty'}</div><div className="sm">{total?'Try other words, or another type.':'Keep links (videos, interviews, tabs), files and notes about your songs and their artists here, then find them with the search.'}</div></div>}
       {kind!=='songfiles' && items.map(it=>{ const ss=(it.songIds||[]).map(id=>songsById[id]).filter(Boolean);
@@ -5325,6 +5334,120 @@ function Library({state,update,goSong}){
     </div>
   );
 }
+/* ---------- Music book: one PDF of many songs -> one PDF per song, saved into each song's files ----------
+   Finds where songs start from the PDF's bookmarks, else from big headings at the top of pages (and band song titles there).
+   The user checks the split (rows + a page grid where a tap marks/unmarks a song start), picks the section, and saves. */
+const BK_PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',BK_PDFLIB='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+// lines of one page from PDF.js text items: {text, h (font size), y (from the top), ph (page height)}
+function bookLines(items,ph){ const it=items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,h:Math.round(Math.hypot(i.transform[2],i.transform[3])*10)/10||i.height||0,y:ph-i.transform[5],x:i.transform[4]}));
+  it.sort((a,b)=>a.y-b.y||a.x-b.x); const lines=[];
+  for(const i of it){ const L=lines[lines.length-1]; if(L&&Math.abs(L.y-i.y)<Math.max(2,.5*Math.min(L.h,i.h))&&Math.abs(L.h-i.h)<.25*Math.max(L.h,i.h)){L.parts.push(i);L.h=Math.max(L.h,i.h);} else lines.push({y:i.y,h:i.h,parts:[i]}); }
+  return lines.map(l=>({text:l.parts.sort((a,b)=>a.x-b.x).map(p=>p.s).join(' ').replace(/\s+/g,' ').trim(),h:l.h,y:l.y,ph})); }
+function bookBestSong(name,songs,min){ let best=null,bs=0; for(const s of songs){ const sc=Math.max(sfuScore(s.title,s.artist,name), sfuTokens(name).length&&sfuTokens(name).length<=sfuTokens(s.title).length+1?sfuScore(name,'',s.title)*.95:0); if(sc>bs){bs=sc;best=s;} } return bs>=(min||.75)?{song:best,score:bs}:null; }
+// pages: [[line,...] per page]; outline: [{title,page}] or null. Returns starts [{page,name}] (pages 1-based, sorted, one per page)
+function bookDetect(pages,outline,songs){ const N=pages.length;
+  const ol=(outline||[]).filter(o=>o.page>=1&&o.page<=N&&String(o.title||'').trim());
+  if(ol.length>=2){ const by={}; for(const o of ol){ const prev=by[o.page]; if(!prev||(!bookBestSong(prev.name,songs)&&bookBestSong(o.title,songs))||(!bookBestSong(prev.name,songs)&&!bookBestSong(o.title,songs)))by[o.page]={page:o.page,name:String(o.title).trim()}; } return Object.values(by).sort((a,b)=>a.page-b.page); }
+  const hs=pages.flat().map(l=>l.h).filter(h=>h>0).sort((a,b)=>a-b),body=hs.length?hs[Math.floor(hs.length/2)]:0,out=[];let lastKey='';
+  pages.forEach((lines,i)=>{ if(!lines.length)return; const ph=lines[0].ph||1,top=lines.filter(l=>l.y<=ph*.3);
+    let head=top.filter(l=>body&&l.h>=1.35*body&&/[\p{L}]{2}/u.test(l.text)&&l.text.length<=80).sort((a,b)=>b.h-a.h||a.y-b.y)[0];
+    let name=head?head.text:null;
+    if(!name){ const t=top.map(l=>l.text).join(' '); const m=songs.map(s=>({s,sc:sfuScore(s.title,'',t)})).filter(x=>x.sc>=1&&sfuNorm(x.s.title).replace(/ /g,'').length>=4).sort((a,b)=>b.sc-a.sc)[0]; if(m)name=m.s.title; }
+    if(!name)return; const key=sfuNorm(name).replace(/\b(cont(inued)?|המשך)\b/g,'').replace(/ /g,''); if(key&&key===lastKey)return; lastKey=key; out.push({page:i+1,name}); });
+  return out; }
+// each start gets the band song it names (best score first, each song once); others are skipped
+function bookAssign(starts,songs){ const cand=[];starts.forEach((st,i)=>{for(const s of songs){const m=bookBestSong(st.name,[s]);if(m)cand.push({i,s:m.song,sc:m.score});}});
+  cand.sort((a,b)=>b.sc-a.sc);const used=new Set(),got={};for(const c of cand){if(got[c.i]!=null||used.has(c.s.id))continue;got[c.i]=c.s.id;used.add(c.s.id);}
+  return starts.map((st,i)=>({...st,songId:got[i]||''})); }
+function bookRanges(starts,N){ const ss=[...starts].sort((a,b)=>a.page-b.page); return ss.map((st,i)=>({...st,to:i+1<ss.length?Math.max(st.page,ss[i+1].page-1):N})); }
+function BookThumb({doc,page,cls,children,onClick}){ const ref=useRef(null);
+  useEffect(()=>{ let dead=false,task=null; const el=ref.current; if(!doc||!el)return;
+    const draw=async()=>{ try{ const pg=await doc.getPage(page); if(dead)return; const vp0=pg.getViewport({scale:1}),sc=Math.min(2,180/vp0.width),vp=pg.getViewport({scale:sc}); const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+        task=pg.render({canvasContext:c.getContext('2d'),viewport:vp}); await task.promise; if(!dead){const old=el.querySelector('canvas');if(old)old.remove();el.prepend(c);} }catch(_){} };
+    const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();draw();}},{rootMargin:'200px'}); io.observe(el);
+    return()=>{dead=true;io.disconnect();try{task&&task.cancel();}catch(_){}}; },[doc,page]);
+  return <div ref={ref} className={cls} onClick={onClick}>{children}</div>; }
+function BookImport({state,update,onClose}){
+  const songs=state.songs||[];
+  const [phase,setPhase]=useState('pick'); const [msg,setMsg]=useState(''); const [file,setFile]=useState(null); const [doc,setDoc]=useState(null); const [N,setN]=useState(0);
+  const [starts,setStarts]=useState([]); const [grid,setGrid]=useState(false); const [keep,setKeep]=useState(true); const [prog,setProg]=useState('');
+  const [cat,setCat]=useState(()=>{const m=(MY_INSTRS||[]).find(x=>FILE_CATS.some(c=>c.id===x));return m||'other';});
+  const busy=phase==='read'||phase==='save'; useBackHandler(!busy,onClose);
+  const bookName=file?file.name.replace(/\.pdf$/i,''):'';
+  const read=async f=>{ setFile(f);setPhase('read');setMsg('');
+    try{ await sfuLoadScriptOnce(BK_PDFJS); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc=BK_PDFJS.replace('pdf.min.js','pdf.worker.min.js');
+      const d=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise; setDoc(d); setN(d.numPages);
+      let outline=[]; try{ const walk=async(items)=>{for(const o of items||[]){let dest=o.dest;if(typeof dest==='string')dest=await d.getDestination(dest);if(Array.isArray(dest)&&dest[0]){try{const pi=typeof dest[0]==='number'?dest[0]:await d.getPageIndex(dest[0]);outline.push({title:o.title,page:pi+1});}catch(_){}} await walk(o.items);}}; await walk(await d.getOutline()); }catch(_){}
+      const pages=[]; let txt=0; for(let p=1;p<=d.numPages;p++){ setProg('Reading page '+p+' / '+d.numPages); const pg=await d.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent(); const ls=bookLines(tc.items,vp.height); txt+=ls.length; pages.push(ls); }
+      const st=bookAssign(bookDetect(pages,outline,songs),songs); setStarts(st); setProg('');
+      if(!st.length){ setGrid(true); setMsg(txt?'No song starts were found. Tap the first page of each song below.':'This PDF has no text (a scan), so it can\'t be read automatically. Tap the first page of each song below.'); }
+      setPhase('review');
+    }catch(e){ setPhase('pick'); setMsg('Could not read this PDF: '+((e&&e.message)||e)); } };
+  const rows=bookRanges(starts,N);
+  const toggle=p=>setStarts(ss=>ss.some(x=>x.page===p)?ss.filter(x=>x.page!==p):[...ss,{page:p,name:'',songId:''}].sort((a,b)=>a.page-b.page));
+  const setRow=(page,k,v)=>setStarts(ss=>ss.map(x=>x.page===page?{...x,[k]:v}:x));
+  const movePage=(page,to)=>{ to=Math.max(1,Math.min(N,to|0)); if(!to||starts.some(x=>x.page===to))return; setStarts(ss=>ss.map(x=>x.page===page?{...x,page:to}:x).sort((a,b)=>a.page-b.page)); };
+  const chosen=rows.filter(r=>r.songId&&songs.some(s=>s.id===r.songId));
+  const dupSong=(()=>{const c={};chosen.forEach(r=>c[r.songId]=(c[r.songId]||0)+1);return Object.keys(c).some(k=>c[k]>1);})();
+  const save=async()=>{ setPhase('save');setMsg('');
+    try{ await sfuLoadScriptOnce(BK_PDFLIB); const {PDFDocument}=window.PDFLib; const src=await PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true});
+      const adds=[],skipped=[]; let i=0;
+      for(const r of chosen){ i++; const so=songs.find(s=>s.id===r.songId); setProg('Saving '+i+' / '+chosen.length+': '+so.title);
+        const out=await PDFDocument.create(); const idx=[];for(let p=r.page;p<=r.to;p++)idx.push(p-1); (await out.copyPages(src,idx)).forEach(pg=>out.addPage(pg));
+        const bytes=await out.save(); const name=(so.title+' - '+bookName+' (p'+r.page+(r.to>r.page?'-'+r.to:'')+').pdf').replace(/[\\/:*?"<>|]+/g,' ');
+        if(bytes.length>FILE_CAP){skipped.push(so.title);continue;}
+        const id=uid(),up=await uploadFileToStorage(id,new File([bytes],name,{type:'application/pdf'}));
+        adds.push({songId:so.id,f:{id,name,kind:'upload',url:up.url,path:up.path,size:bytes.length,type:fileKind(name),cat,book:{name:bookName,from:r.page,to:r.to}}}); }
+      let libItem=null; if(keep){ setProg('Keeping the whole book in the Library'); const id=uid(),up=await uploadFileToStorage('lib-'+id,file);
+        libItem={id,kind:'file',title:bookName,url:up.url,path:up.path,name:file.name,size:file.size,type:'application/pdf',text:'Music book, '+N+' pages',songIds:[...new Set(adds.map(a=>a.songId))],artist:'',tags:['music book'],by:actorName(),ts:new Date().toISOString()}; }
+      const old=[]; update(st=>{ for(const a of adds){ const so=st.songs.find(x=>x.id===a.songId); if(!so)continue; if(!Array.isArray(so.files))so.files=[];
+          so.files=so.files.filter(f=>{const same=f.book&&f.book.name===bookName&&f.cat===cat&&!f.stem;if(same&&f.path)old.push(f.path);return!same;}); so.files.push(a.f); }
+        if(libItem){ if(!Array.isArray(st.library))st.library=[]; st.library.push(libItem); }
+        logAct(st,'split the music book "'+bookName+'" into '+adds.length+' song'+(adds.length===1?'':'s')); return st; });
+      old.forEach(deleteStoragePath);
+      setProg(''); setPhase('done'); setMsg('Saved '+adds.length+' song PDF'+(adds.length===1?'':'s')+' into the songs\' '+(FILE_CATS.find(c=>c.id===cat)||{}).label+' section'+(skipped.length?'. Too big to save (over 25 MB): '+skipped.join(', '):'')+'.');
+    }catch(e){ setPhase('review'); setProg(''); setMsg('Saving failed: '+((e&&e.message)||e)); } };
+  const songOpts=[...songs].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  return <div className="modalwrap" onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
+    <div className="modalcard" style={{maxHeight:'92vh',overflowY:'auto',maxWidth:720,width:'100%'}}>
+      <div className="modaltitle">📚 Add music book</div>
+      {phase==='pick'&&<React.Fragment>
+        <div style={{fontSize:13.5,color:'var(--muted)',marginBottom:12}}>Choose a PDF with many songs. It is split into one PDF per song, and each goes into that song's files. You check the split before anything is saved.</div>
+        <label className="btn" style={{cursor:'pointer'}}><input type="file" accept="application/pdf,.pdf" hidden onChange={e=>{const f=Array.from(e.target.files||[])[0];e.target.value='';if(f)read(f);}}/>Choose PDF</label>
+      </React.Fragment>}
+      {(phase==='read'||phase==='save')&&<div style={{padding:'18px 0',textAlign:'center'}}><div className="big">{phase==='read'?'Reading the book…':'Saving…'}</div><div style={{fontSize:13,color:'var(--muted)',marginTop:6}}>{prog}</div></div>}
+      {msg&&<div style={{fontSize:13.5,margin:'8px 0 12px',color:phase==='done'?'var(--text)':'#F2A33D'}}>{msg}</div>}
+      {phase==='review'&&<React.Fragment>
+        <div style={{fontSize:13,color:'var(--muted)',marginBottom:10,direction:'ltr'}}><b style={{color:'var(--text)'}}>{bookName}</b> · {N} pages · {rows.length} song start{rows.length===1?'':'s'} found · {chosen.length} going to songs</div>
+        <label className="ctl" style={{display:'flex',gap:8,alignItems:'center',marginBottom:10,fontSize:14}}>Save into the songs' section
+          <select className="inp" style={{width:'auto',margin:0}} value={cat} onChange={e=>setCat(e.target.value)}>{FILE_CATS.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+        <div style={{display:'flex',gap:8,marginBottom:10,flexWrap:'wrap'}}>
+          <button className={'btn ghost sm'} onClick={()=>setGrid(!grid)}>{grid?'Hide pages':'Show all pages (tap to mark a song start)'}</button>
+        </div>
+        {grid&&<div className="bk-grid" style={{marginBottom:12}}>{Array.from({length:N},(_,i)=>i+1).map(p=>{const st=rows.find(r=>r.page===p),so=st&&songs.find(s=>s.id===st.songId);
+          return <BookThumb key={p} doc={doc} page={p} cls={'bk-pg'+(st?' start':'')} onClick={()=>toggle(p)}>{st&&<span className="t">{so?so.title:st.name||'Song start'}</span>}<span className="n">{p}</span></BookThumb>;})}</div>}
+        {rows.length===0&&!grid&&<div className="empty"><div className="sm">No song starts yet. Show all pages and tap the first page of each song.</div></div>}
+        {rows.map(r=><div key={r.page} className={'bk-row'+(r.songId?'':' skip')}>
+          <BookThumb doc={doc} page={r.page} cls="bk-thumb"/>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:12.5,color:'var(--muted)',direction:'ltr',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}} title={r.name}>{r.name||'(no heading)'}</div>
+            <select className="inp" style={{margin:'4px 0',width:'100%',direction:'ltr'}} value={r.songId} onChange={e=>setRow(r.page,'songId',e.target.value)}>
+              <option value="">— skip (not one of our songs) —</option>{songOpts.map(s=><option key={s.id} value={s.id}>{s.title}{s.artist?' · '+s.artist:''}</option>)}</select>
+            <div style={{fontSize:12.5,color:'var(--muted)',display:'flex',alignItems:'center',gap:6}}>Pages <input className="inp" type="number" min={1} max={N} style={{width:64,margin:0,padding:'4px 6px'}} defaultValue={r.page} key={r.page} onBlur={e=>movePage(r.page,+e.target.value)}/> to {r.to}</div>
+          </div>
+          <button className="btn ghost sm" aria-label="Remove this song start" onClick={()=>toggle(r.page)}>✕</button>
+        </div>)}
+        {dupSong&&<div style={{fontSize:13,color:'#F2A33D',margin:'6px 0'}}>One song is picked twice: both parts will be saved to it.</div>}
+        <label style={{display:'flex',gap:8,alignItems:'center',fontSize:14,margin:'10px 0'}}><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/> Also keep the whole book in the Library</label>
+        <div style={{display:'flex',flexDirection:'column',gap:9}}>
+          <button className="btn" disabled={!chosen.length} onClick={save}>Save {chosen.length} song PDF{chosen.length===1?'':'s'}</button>
+          <button className="btn ghost" onClick={onClose}>Cancel</button>
+        </div>
+      </React.Fragment>}
+      {(phase==='done'||phase==='pick')&&phase!=='pick'&&<button className="btn" onClick={onClose}>Done</button>}
+      {phase==='pick'&&<button className="btn ghost" style={{marginTop:9}} onClick={onClose}>Cancel</button>}
+    </div>
+  </div>; }
 function Album({state,update}){
   const [viewing,setViewing]=useState(null);
   const closeViewing=useCallback(()=>setViewing(null),[]);

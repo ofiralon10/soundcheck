@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.396**.
+  to confirm a deploy landed. Current version: **0.397**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -429,6 +429,13 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
   file name, artist, tags and the linked songs' titles/artists; it also lists matching **songs' own files** (`libSongFiles`,
   "In the songs' files"). Type chips All/Links/Files/Notes/Song files; sort Newest/Title/Artist/Song. ⋯ = Edit / Copy link / Delete.
   Tapping a linked song (♪) opens it on the Setlist.
+- **📚 Add music book (v0.397)** (`BookImport`): a PDF of many songs → one PDF per song in each song's files (`cat` chosen for the whole
+  book, file `book:{name,from,to}`; re-importing the same book replaces those files). PDF.js reads it (lazy CDN); song starts come from the
+  bookmarks if there are ≥2 (`bookDetect`), else from a big heading (≥1.35× the body font) in the top 30% of a page, or a band song title
+  there; repeated headings (running "cont.") are not new starts. `bookAssign` matches starts to band songs (`sfuScore`, each song once;
+  others = skip). Review: rows (song picker, start page) + a page grid where a tap marks/unmarks a start (`BookThumb`, lazy). pdf-lib
+  (CDN) splits; split files over 25 MB are skipped. Optionally the whole book goes into the Library (tag "music book"). Scans (no text)
+  must be marked by hand in the grid.
 
 ### Gallery tab (formerly "Album")
 - Band photo gallery with thumbnail grid, sorted newest-first.
