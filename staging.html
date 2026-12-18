@@ -580,6 +580,7 @@ function scScrollToEl(el,offPx){
 const CHANGELOG={
   '0.403':[
     'Music book: the Save and Cancel buttons stay at the bottom of the screen while you scroll the list of songs.',
+    'Music book: saving uploads three songs at a time and shows how many MB are done.',
   ],
   '0.402':[
     'Library songs are now stored one by one instead of inside the band\'s main record, so the library can grow large without slowing down every save. Existing entries move over by themselves the first time the Library is opened.',
@@ -5495,12 +5496,21 @@ function BookImport({lib,update,onClose}){
   const chosen=rows.filter(r=>r.on&&(r.entryId||(r.title||'').trim()));
   const save=async()=>{ setPhase('save');setMsg('');
     try{ await sfuLoadScriptOnce(BK_PDFLIB); const {PDFDocument}=window.PDFLib; const src=await PDFDocument.load(bytesRef.current.slice(0),{ignoreEncryption:true});
-      const adds=[]; let i=0;
-      for(const r of chosen){ i++; const ex=r.entryId&&lib.find(e=>e.id===r.entryId),title=ex?ex.title:r.title.trim(); setProg('Saving '+i+' / '+chosen.length+': '+title);
+      /* split all songs first (fast), then upload 3 at a time with byte progress: the upload is what takes the time */
+      const jobs=[];
+      for(const r of chosen){ const ex=r.entryId&&lib.find(e=>e.id===r.entryId),title=ex?ex.title:r.title.trim();
         const out=await PDFDocument.create(); const idx=[];for(let p=r.page;p<=r.to;p++)idx.push(p-1); (await out.copyPages(src,idx)).forEach(pg=>out.addPage(pg));
         const bytes=await out.save(); const name=(title+(ftype?' - '+ftype:'')+' - '+bookName+'.pdf').replace(/[\\/:*?"<>|]+/g,' ');
-        const id=uid(),up=await uploadFileToStorage('lib-'+id,new File([bytes],name,{type:'application/pdf'}));
-        adds.push({entryId:ex?ex.id:'',title,f:{id,kind:'upload',name,url:up.url,path:up.path,size:bytes.length,mime:'application/pdf',ftype:ftype.trim(),book:{name:bookName,from:r.page,to:r.to}}}); }
+        jobs.push({r,ex,title,bytes,name,id:uid()}); }
+      const total=jobs.reduce((a,j)=>a+j.bytes.length,0),sent=jobs.map(()=>0),mb=n=>(n/1048576).toFixed(1); let done=0;
+      const show=()=>setProg('Uploading '+done+' / '+jobs.length+' songs · '+mb(sent.reduce((a,b)=>a+b,0))+' of '+mb(total)+' MB');
+      show(); const adds=new Array(jobs.length); let next=0;
+      const worker=async()=>{ while(next<jobs.length){ const k=next++, j=jobs[k];
+        const path='files/'+BOARD+'/lib-'+j.id+'-'+j.name.replace(/[^\w.\-]+/g,'_'), ref=storage.ref().child(path);
+        const task=ref.put(new File([j.bytes],j.name,{type:'application/pdf'})); task.on('state_changed',sn=>{ sent[k]=sn.bytesTransferred; show(); });
+        await task; const url=await ref.getDownloadURL(); sent[k]=j.bytes.length; done++; show();
+        adds[k]={entryId:j.ex?j.ex.id:'',title:j.title,f:{id:j.id,kind:'upload',name:j.name,url,path,size:j.bytes.length,mime:'application/pdf',ftype:ftype.trim(),book:{name:bookName,from:j.r.page,to:j.r.to}}}; } };
+      await Promise.all([worker(),worker(),worker()]);
       const old=[],byId={},touched=new Set(),now=new Date().toISOString(); lib.forEach(e=>{ byId[e.id]=libEntryNorm(JSON.parse(JSON.stringify(e))); });
       for(const a of adds){ let e=a.entryId&&byId[a.entryId];
         if(!e) e=Object.values(byId).find(x=>sfuNorm(x.title)===sfuNorm(a.title)&&(!artist.trim()||!x.artist||sfuNorm(x.artist)===sfuNorm(artist)));
