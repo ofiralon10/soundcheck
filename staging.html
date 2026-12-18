@@ -5374,7 +5374,7 @@ function bookEntry(t,ocr){ t=String(t||'').trim(); if(/^(contents|table of conte
 function bookContents(pages,ocr){ const N=pages.length,ok=[];
   for(let i=0;i<Math.min(10,N);i++){ const ls=(pages[i]||[]).filter(l=>/[\p{L}\d]/u.test(l.text)); if(ls.length<3||ls.some(l=>bookStrongCredit(l.text))) continue;
     const es=[]; let cf=0; ls.forEach(l=>{ const e=bookEntry(l.text,ocr); if(e){ es.push(e); cf+=l.cf==null?100:l.cf; } });
-    if(es.length>=3&&es.filter(e=>e.n).length>=3&&new Set(es.map(e=>sfuNorm(e.title))).size>=.8*es.length&&es.length>=.6*ls.length&&cf/es.length>=55) ok.push({i,es}); }
+    if(es.length>=3&&es.filter(e=>e.n).length>=2&&new Set(es.map(e=>sfuNorm(e.title))).size>=.8*es.length&&es.length>=.6*ls.length&&cf/es.length>=45) ok.push({i,es}); }
   if(!ok.length) return null; let es=ok[0].es,last=ok[0].i+1; for(let k=1;k<ok.length&&ok[k].i===last;k++){ es=es.concat(ok[k].es); last=ok[k].i+1; }
   const seen=new Set(); es=es.filter(e=>{const k=sfuNorm(e.title); if(seen.has(k)) return false; seen.add(k); return true;});
   const out=es.filter(e=>e.n).sort((a,b)=>a.n-b.n); out.all=es.map(e=>e.title); out.last=last; return out; }
