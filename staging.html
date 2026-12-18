@@ -538,7 +538,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback,useMemo} = React;
-const VERSION='0.401';
+const VERSION='0.402';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -578,6 +578,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.402':[
+    'Library songs are now stored one by one instead of inside the band\'s main record, so the library can grow large without slowing down every save. Existing entries move over by themselves the first time the Library is opened.',
+  ],
   '0.401':[
     'Music book: scanned songbooks find every song from its "Words & Music by" line and take the names from the contents page, so each song comes with its name filled in.',
   ],
@@ -1238,7 +1241,16 @@ function stemCatFromName(name){
   if(/key|piano|keyboard/i.test(n)) return 'keys';
   return 'other';
 }
-async function deleteBandDoc(){ if(boardRef) await boardRef.delete(); }
+async function deleteBandDoc(){ if(!boardRef) return; try{ const q=await boardRef.collection('library').get(); for(const d of q.docs) await d.ref.delete(); }catch(_){} await boardRef.delete(); }
+// Library songs live in boards/{band}/library/{id}, one record each (v0.402): the band doc stays small however big the library grows
+const libCol=()=>boardRef.collection('library');
+const libPut=e=>libCol().doc(e.id).set(JSON.parse(JSON.stringify(libEntryNorm(e))));
+const libDel=id=>libCol().doc(id).delete();
+function useLibraryDocs(){ const [docs,setDocs]=useState(null); const [err,setErr]=useState('');
+  const path=boardRef?boardRef.path:'';
+  useEffect(()=>{ if(!boardRef){ setDocs([]); return; } setDocs(null);
+    return libCol().onSnapshot(q=>{ setErr(''); setDocs(q.docs.map(d=>libEntryNorm({...d.data(),id:d.id}))); },e=>{ setErr((e&&e.message)||String(e)); setDocs([]); }); },[path]);
+  return [docs,err]; }
 
 /* ---------- state helpers ---------- */
 function defaultState(){
@@ -5222,7 +5234,7 @@ function CropModal({src,onCancel,onDone}){
 }
 
 /* ---------- Library tab: the band's own catalogue of songs (separate from the setlists) ----------
-   state.library[] = song entries (see libEntryNorm): title, artist, album, tags, notes, and files tagged with a type (Piano, Guitar...).
+   Records in boards/{band}/library/{id} (v0.402; state.library only holds entries not yet moved) = song entries (see libEntryNorm): title, artist, album, tags, notes, and files tagged with a type (Piano, Guitar...).
    One search box over all of it; Add music book splits a PDF into one PDF per song, each kept on a library entry. */
 const LIB_FTYPES=['Piano','Keys','Guitar','Bass','Drums','Vocals','Lead sheet','Chords','Lyrics','Full score','Recording','Link','Other'];
 const libNorm=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u0591-\u05c7]/g,'');
@@ -5236,7 +5248,14 @@ function libMark(text,toks){ const t=String(text||''); if(!toks.length||!t) retu
   hits.sort((a,b)=>a[0]-b[0]); const out=[]; let last=0,k=0; for(const [a,b] of hits){ if(a<last) continue; if(a>last) out.push(t.slice(last,a)); out.push(<mark key={k++} className="lib-mark">{t.slice(a,b)}</mark>); last=b; } if(last<t.length) out.push(t.slice(last)); return out; }
 function libUniq(list){ return [...new Set(list.map(x=>(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); }
 function Library({state,update}){
-  const lib=state.library||[];
+  const [docs,docErr]=useLibraryDocs(); const old=state.library||[];
+  const lib=useMemo(()=>{ const m=new Map(); old.forEach(e=>m.set(e.id,e)); (docs||[]).forEach(e=>m.set(e.id,e)); return [...m.values()]; },[docs,old]);
+  /* entries from before v0.402 sit in the band doc: copy them into their own records, then drop them from the doc (only once the copy is saved) */
+  useEffect(()=>{ if(!old.length||docs===null||!db||!boardRef) return; let gone=false;
+    (async()=>{ try{ const b=db.batch(); old.forEach(e=>b.set(libCol().doc(e.id),JSON.parse(JSON.stringify(libEntryNorm(e))),{merge:true})); await b.commit();
+      if(!gone){ const ids=new Set(old.map(e=>e.id)); update(st=>{ st.library=(st.library||[]).filter(e=>!ids.has(e.id)); return st; }); } }catch(e){ console.warn('library move',e); } })();
+    return ()=>{ gone=true; }; },[old.length,docs===null]);
+  const find=id=>lib.find(x=>x.id===id); const act=t=>update(st=>{ logAct(st,t); return st; });
   const artists=useMemo(()=>libUniq(lib.map(e=>e.artist).concat((state.songs||[]).map(s=>s.artist))),[lib,state.songs]);
   const albums=useMemo(()=>libUniq(lib.map(e=>e.album)),[lib]);
   const ftypes=useMemo(()=>libUniq(lib.flatMap(e=>(e.files||[]).map(f=>f.ftype))),[lib]);
@@ -5252,24 +5271,24 @@ function Library({state,update}){
   const saveEntry=()=>{ const f=form; if(!f.title.trim()) return setErr('Give the song a title');
     const base={title:f.title.trim(),artist:f.artist.trim(),album:f.album.trim(),notes:f.notes||'',tags:String(f.tags||'').split(',').map(t=>t.trim()).filter(Boolean)};
     const newId=f.id?null:uid();
-    update(st=>{ st.library=(st.library||[]).map(libEntryNorm);
-      if(f.id){ const e=st.library.find(x=>x.id===f.id); if(e) Object.assign(e,base); }
-      else { st.library.push({id:newId,kind:'song',...base,files:[],by:actorName(),ts:new Date().toISOString()}); logAct(st,'added "'+base.title+'" to the library'); }
-      return st; }); if(newId) setOpenId(newId); setForm(null); setErr(''); };
-  const delEntry=e=>{ (e.files||[]).forEach(f=>f.path&&deleteStoragePath(f.path)); update(st=>{st.library=(st.library||[]).filter(x=>x.id!==e.id); logAct(st,'removed "'+e.title+'" from the library'); return st;}); setConfirmDel(null); };
+    if(f.id){ const e=find(f.id); if(e) libPut({...e,...base}); }
+    else { libPut({id:newId,kind:'song',...base,files:[],by:actorName(),ts:new Date().toISOString()}); act('added "'+base.title+'" to the library'); }
+    if(newId) setOpenId(newId); setForm(null); setErr(''); };
+  const delEntry=e=>{ (e.files||[]).forEach(f=>f.path&&deleteStoragePath(f.path)); libDel(e.id); act('removed "'+e.title+'" from the library'); setConfirmDel(null); };
   const saveFile=async()=>{ const a=addFile; setErr('');
     if(a.mode==='link'){ let u=(a.url||'').trim(); if(!u) return setErr('Paste a link'); if(!/^[a-z]+:\/\//i.test(u)) u='https://'+u;
-      update(st=>{const e=(st.library||[]).find(x=>x.id===a.entryId); if(e){e.files=e.files||[]; e.files.push({id:uid(),kind:'link',name:(a.name||'').trim()||libHost(u)||u,url:u,ftype:a.ftype||'Link'});} return st;}); setAddFile(null); return; }
+      const e=find(a.entryId); if(e) await libPut({...e,files:[...(e.files||[]),{id:uid(),kind:'link',name:(a.name||'').trim()||libHost(u)||u,url:u,ftype:a.ftype||'Link'}]}); setAddFile(null); return; }
     if(!a.file) return setErr('Choose a file'); setBusy(true);
     try{ const id=uid(),up=await uploadFileToStorage('lib-'+id,a.file);
-      update(st=>{const e=(st.library||[]).find(x=>x.id===a.entryId); if(e){e.files=e.files||[]; e.files.push({id,kind:'upload',name:a.file.name,url:up.url,path:up.path,size:a.file.size,mime:a.file.type||'',ftype:a.ftype||''}); logAct(st,'added a file to "'+e.title+'" in the library');} return st;});
+      const e=find(a.entryId); if(e){ await libPut({...e,files:[...(e.files||[]),{id,kind:'upload',name:a.file.name,url:up.url,path:up.path,size:a.file.size,mime:a.file.type||'',ftype:a.ftype||''}]}); act('added a file to "'+e.title+'" in the library'); }
       setAddFile(null); }catch(x){ setErr('Upload failed: '+((x&&x.message)||x)); } setBusy(false); };
-  const setFileType=(eid,fid,v)=>update(st=>{const e=(st.library||[]).find(x=>x.id===eid); const f=e&&e.files.find(y=>y.id===fid); if(f) f.ftype=v; return st;});
-  const delFile=(eid,f)=>{ if(f.path) deleteStoragePath(f.path); update(st=>{const e=(st.library||[]).find(x=>x.id===eid); if(e) e.files=e.files.filter(y=>y.id!==f.id); return st;}); setConfirmDel(null); };
+  const setFileType=(eid,fid,v)=>{ const e=find(eid); if(e) libPut({...e,files:e.files.map(y=>y.id===fid?{...y,ftype:v}:y)}); };
+  const delFile=(eid,f)=>{ if(f.path) deleteStoragePath(f.path); const e=find(eid); if(e) libPut({...e,files:e.files.filter(y=>y.id!==f.id)}); setConfirmDel(null); };
   const blank={id:null,title:'',artist:'',album:'',tags:'',notes:''};
   return (
     <div className="page">
-      <div className="section-h">Library · {lib.length} song{lib.length===1?'':'s'}</div>
+      <div className="section-h">Library · {docs===null&&!old.length?'…':lib.length+' song'+(lib.length===1?'':'s')}</div>
+      {docErr&&<div style={{color:'#F2A33D',fontSize:13,margin:'0 0 10px'}}>The library could not be loaded: {docErr}</div>}
       <div className="lib-search">
         <input className="inp" type="search" dir="auto" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search song, artist, album, file type…" aria-label="Search the library"/>
         <select className="inp" style={{flex:'none',width:'auto'}} value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sort">
@@ -5277,8 +5296,8 @@ function Library({state,update}){
       </div>
       {ftypes.length>0&&<div className="lib-kinds"><button type="button" className={'chip'+(!ft?' on':'')} onClick={()=>setFt('')}>All</button>{ftypes.map(t=><button key={t} type="button" className={'chip'+(ft===t?' on':'')} onClick={()=>setFt(ft===t?'':t)}>{t}</button>)}</div>}
       <div className="add-bar" style={{display:'flex',gap:8}}><button className="btn ghost" onClick={()=>{setErr('');setForm({...blank});}}>+ New song</button><button className="btn ghost" onClick={()=>setBook(true)}>📚 Add music book</button></div>
-      {book && <BookImport state={state} update={update} onClose={()=>setBook(false)}/>}
-      {items.length===0&&<div className="empty"><div className="big">{lib.length?'Nothing found':'The library is empty'}</div><div className="sm">{lib.length?'Try other words, or another file type.':'Add songs one by one, or add a music book: its songs are split into their own PDFs and kept here, searchable by song, artist, album and file type.'}</div></div>}
+      {book && <BookImport lib={lib} update={update} onClose={()=>setBook(false)}/>}
+      {items.length===0&&(docs!==null||old.length>0)&&<div className="empty"><div className="big">{lib.length?'Nothing found':'The library is empty'}</div><div className="sm">{lib.length?'Try other words, or another file type.':'Add songs one by one, or add a music book: its songs are split into their own PDFs and kept here, searchable by song, artist, album and file type.'}</div></div>}
       {items.map(e=>{ const open=openId===e.id||(toks.length>0&&items.length<=3); const types=libUniq((e.files||[]).map(f=>f.ftype));
         return <div key={e.id} className="lib-item" style={{flexDirection:'column',gap:8}}>
           <div style={{display:'flex',gap:12,alignItems:'flex-start',width:'100%'}}>
@@ -5435,8 +5454,7 @@ function bookAssignLib(starts,lib,bookName){ const cand=[];starts.forEach((st,i)
   const skip=n=>/^(contents|table of contents|index|תוכן|תוכן העניינים|תוכן ענינים|מפתח)$/i.test(sfuNorm(n))||(!!bookName&&sfuNorm(n).replace(/ /g,'')===sfuNorm(bookName).replace(/ /g,''));
   const cover=(n,i)=>i===0&&starts.length>1&&!!bookName&&sfuNorm(n).replace(/ /g,'').length>=4&&sfuNorm(bookName).replace(/ /g,'').includes(sfuNorm(n).replace(/ /g,''));
   return starts.map((st,i)=>({...st,title:st.name,entryId:got[i]||'',on:!skip(st.name)&&!cover(st.name,i)})); }
-function BookImport({state,update,onClose}){
-  const lib=state.library||[];
+function BookImport({lib,update,onClose}){
   const [phase,setPhase]=useState('pick'); const [msg,setMsg]=useState(''); const [file,setFile]=useState(null); const bytesRef=useRef(null); const [doc,setDoc]=useState(null); const [N,setN]=useState(0);
   const [starts,setStarts]=useState([]); const [grid,setGrid]=useState(false); const [prog,setProg]=useState('');
   const [ftype,setFtype]=useState(()=>{const m=(MY_INSTRS||[])[0];return m==='keys'?'Piano':m&&m!=='other'?m[0].toUpperCase()+m.slice(1):'';});
@@ -5480,14 +5498,14 @@ function BookImport({state,update,onClose}){
         const bytes=await out.save(); const name=(title+(ftype?' - '+ftype:'')+' - '+bookName+'.pdf').replace(/[\\/:*?"<>|]+/g,' ');
         const id=uid(),up=await uploadFileToStorage('lib-'+id,new File([bytes],name,{type:'application/pdf'}));
         adds.push({entryId:ex?ex.id:'',title,f:{id,kind:'upload',name,url:up.url,path:up.path,size:bytes.length,mime:'application/pdf',ftype:ftype.trim(),book:{name:bookName,from:r.page,to:r.to}}}); }
-      const old=[];
-      update(st=>{ st.library=(st.library||[]).map(libEntryNorm); const now=new Date().toISOString();
-        for(const a of adds){ let e=a.entryId&&st.library.find(x=>x.id===a.entryId);
-          if(!e) e=st.library.find(x=>sfuNorm(x.title)===sfuNorm(a.title)&&(!artist.trim()||!x.artist||sfuNorm(x.artist)===sfuNorm(artist)));
-          if(!e){ e={id:uid(),kind:'song',title:a.title,artist:artist.trim(),album:album.trim(),tags:[],notes:'',files:[],by:actorName(),ts:now}; st.library.push(e); }
-          else { if(!e.artist&&artist.trim()) e.artist=artist.trim(); if(!e.album&&album.trim()) e.album=album.trim(); }
-          e.files=e.files.filter(f=>{const same=f.book&&f.book.name===bookName&&(f.ftype||'')===(a.f.ftype||'');if(same&&f.path)old.push(f.path);return!same;}); e.files.push(a.f); }
-        logAct(st,'added the music book "'+bookName+'" to the library ('+adds.length+' song'+(adds.length===1?'':'s')+')'); return st; });
+      const old=[],byId={},touched=new Set(),now=new Date().toISOString(); lib.forEach(e=>{ byId[e.id]=libEntryNorm(JSON.parse(JSON.stringify(e))); });
+      for(const a of adds){ let e=a.entryId&&byId[a.entryId];
+        if(!e) e=Object.values(byId).find(x=>sfuNorm(x.title)===sfuNorm(a.title)&&(!artist.trim()||!x.artist||sfuNorm(x.artist)===sfuNorm(artist)));
+        if(!e){ e={id:uid(),kind:'song',title:a.title,artist:artist.trim(),album:album.trim(),tags:[],notes:'',files:[],by:actorName(),ts:now}; byId[e.id]=e; }
+        else { if(!e.artist&&artist.trim()) e.artist=artist.trim(); if(!e.album&&album.trim()) e.album=album.trim(); }
+        e.files=e.files.filter(f=>{const same=f.book&&f.book.name===bookName&&(f.ftype||'')===(a.f.ftype||'');if(same&&f.path)old.push(f.path);return!same;}); e.files.push(a.f); touched.add(e.id); }
+      const ids=[...touched]; for(let k=0;k<ids.length;k+=400){ const b=db.batch(); ids.slice(k,k+400).forEach(id=>b.set(libCol().doc(id),JSON.parse(JSON.stringify(byId[id])))); await b.commit(); }
+      update(st=>{ logAct(st,'added the music book "'+bookName+'" to the library ('+adds.length+' song'+(adds.length===1?'':'s')+')'); return st; });
       old.forEach(deleteStoragePath);
       setProg(''); setPhase('done'); setMsg('Saved '+adds.length+' song PDF'+(adds.length===1?'':'s')+' to the Library.');
     }catch(e){ setPhase('review'); setProg(''); setMsg('Saving failed: '+((e&&e.message)||e)); } };

@@ -49,6 +49,14 @@ service cloud.firestore {
 
       // DELETE: admin or an owner.
       allow delete: if isAdmin() || (isMember() && role() == 'owner');
+
+      // The band's Library: one record per song (title, artist, album, typed files). Members read;
+      // owners and editors add, change and remove songs.
+      match /library/{entryId} {
+        function band() { return get(/databases/$(database)/documents/boards/$(bandId)).data; }
+        allow read: if isAdmin() || (signedIn() && email() in band().memberEmails);
+        allow write: if isAdmin() || (signedIn() && email() in band().memberEmails && band().access[email()] in ['owner', 'editor']);
+      }
     }
 
     // Push-notification device tokens for the always-on manager. Owner-only
