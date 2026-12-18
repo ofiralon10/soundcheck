@@ -525,7 +525,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.392';
+const VERSION='0.393';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -565,6 +565,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.393':[
+    'School page: on the song map the part playing has a thick yellow marker frame with a black line in its middle.',
+  ],
   '0.392':[
     'School page: the black frame around the part playing is thicker, and Part playing has a third style: the frame with a light yellow marker behind the notes.',
   ],

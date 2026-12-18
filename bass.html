@@ -150,7 +150,7 @@ input.hlsw:checked{background:#E8B800}input.hlsw:checked::after{left:16px}
 #parts.beside{flex-direction:row}#parts.beside>#plan{flex:0 0 calc(var(--split)*1% - 6px)}#parts.top>#plan,#parts.tall>#plan{flex:0 0 calc(var(--split)*1%)}/* --split: the map's share of the tab, set in the menu */
 .psplit{display:none}#parts.fit>.psplit{display:block;flex:none;position:relative;touch-action:none;z-index:2;height:16px;margin:-10px 0;cursor:row-resize}#parts.beside>.psplit{height:auto;width:16px;margin:0 -10px;cursor:col-resize}
 .psplit::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:4px;border-radius:2px;background:var(--line);transform:translate(-50%,-50%);transition:background .15s}#parts.beside>.psplit::after{width:4px;height:44px}.psplit:hover::after,.psplit.drag::after{background:var(--muted)}body.live .psplit{display:none!important}
-#parts.fit>#plan{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;padding:6px}#parts.fit>.pdet{min-height:0}
+#parts.fit>#plan{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;padding:14px}#parts.fit>.pdet{min-height:0}
 #parts.fit>#plan .lap{flex:1 1 0;min-height:25px;max-height:78px;flex-direction:row;gap:6px}
 #parts.fit>#plan .sec.box{flex:var(--u) 1 auto;padding:2px 6px 4px;gap:2px}#parts.fit>#plan .sl{flex:none;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-size:.8rem}
 #parts.fit>#plan .blocks{flex:1 1 auto;min-height:0;flex-direction:row;gap:4px}#parts.fit>#plan .blk.pat{flex:var(--u) 1 auto;min-width:0;min-height:0;padding:1px 7px;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px}
@@ -180,6 +180,8 @@ body.singer #who,body.singer .tabs,body.voc .bassonly,body:not(.voc) .voconly,bo
 body.voc #ppPart{border-left:0}body.voc #plan .blocks{display:none}body.voc #plan .sec.box{background:var(--sc);border-color:var(--sc);padding:0!important;min-height:30px}body.voc #plan .sec.box>.secbtn{flex:1 1 auto;width:auto!important;color:var(--so)!important;padding:3px 9px!important;text-align:left!important;font-size:.9rem!important;white-space:nowrap}
 body.voc #parts.fit.mini>#plan .secbtn{padding:1px 5px!important}body.voc #parts.mini .secbtn .sr{display:none}
 body.voc #plan .sec.box.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+/* the part playing on the map: a thick yellow marker frame with a black line in its middle */
+#plan .sec.box.sel,#plan .blk.sel,body.voc #plan .sec.box.sel{position:relative;z-index:1;border-color:#FFD60A;box-shadow:0 0 0 3px #FFD60A,0 0 0 5px #000,0 0 0 8px #FFD60A}
 /* lyrics: the line being sung (or about to be) is bold */
 .ly{font-weight:400}.pline.cur .ly{font-weight:700}
 #who{flex:none;min-height:36px;font-weight:700;padding:4px 6px}
@@ -195,7 +197,7 @@ body.voc #plan .sec.box.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--i
   body.partsonly:not(.live) #plan{order:2;flex:none}body.partsonly:not(.live) .pstaff{order:3;flex:1 1 0;min-height:120px;max-height:none}
   body.partsonly:not(.live) .prow{order:1;flex:none;margin:0 -4px;gap:5px}}
 /* the map on a phone: small boxes in the song's order, as many as fit in a row; inside a part its patterns run left to right */
-@media (max-width:559px){#parts #plan{display:flex;flex-flow:row wrap;gap:3px}#plan .lap{display:contents}
+@media (max-width:559px){#parts #plan{display:flex;flex-flow:row wrap;gap:3px;padding:12px}#plan .lap{display:contents}
   #plan .sec.box{flex:var(--u) 1 auto;flex-direction:row;align-items:center;gap:5px;padding:1px 1px 1px 5px;border-width:1px;border-radius:7px;min-width:0;max-width:100%}
   #plan .sec.box .sl{flex:none;width:auto;font-size:.76rem;line-height:1.15;white-space:nowrap}#plan .blocks{flex:1 1 auto;flex-flow:row wrap;gap:3px;min-width:0}
   #plan .blk.pat{flex:var(--u) 1 auto;min-height:24px;padding:1px 6px}#plan .blk.pat .nm{font-size:.78rem;line-height:1.15}#plan .pat .rg{font-size:.68rem;line-height:1.15}}
@@ -1273,7 +1275,7 @@ function drawSel(){const P=$("#plan");if(!P||!P.clientWidth)return;let g=P.query
   const o=P.getBoundingClientRect(),sx=P.scrollLeft-o.left-P.clientLeft,sy=P.scrollTop-o.top-P.clientTop,rows=[];
   for(const q of els.map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>({l:b.left+sx,r:b.right+sx,t:b.top+sy,b:b.bottom+sy})).sort((a,b)=>a.t-b.t||a.l-b.l)){
     const c=(q.t+q.b)/2,w=rows.find(w=>c>w.t&&c<w.b);if(w){w.l=Math.min(w.l,q.l);w.r=Math.max(w.r,q.r);w.t=Math.min(w.t,q.t);w.b=Math.max(w.b,q.b);}else rows.push({...q});}
-  rows.sort((a,b)=>a.t-b.t);for(const w of rows){w.l-=3;w.r+=3;w.t-=3;w.b+=3;}
+  rows.sort((a,b)=>a.t-b.t);for(const w of rows){w.l-=11;w.r+=11;w.t-=11;w.b+=11;}
   const groups=[];for(const w of rows){const G=groups[groups.length-1],L=G&&G[G.length-1];if(L&&w.l<L.r-8&&w.r>L.l+8)G.push(w);else groups.push([w]);}
   g.innerHTML=groups.map(G=>{const n=G.length-1,m=i=>(G[i].b+G[i+1].t)/2,top=i=>i?m(i-1):G[0].t,bot=i=>i<n?m(i):G[n].b,pts=[];
     for(let i=0;i<=n;i++)pts.push([G[i].r,top(i)],[G[i].r,bot(i)]);for(let i=n;i>=0;i--)pts.push([G[i].l,bot(i)],[G[i].l,top(i)]);
