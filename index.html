@@ -525,7 +525,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.394';
+const VERSION='0.395';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -565,6 +565,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.395':[
+    'School page: the buttons on the bar above the notes get bigger when the bar has room (tablet, PC).',
+  ],
   '0.394':[
     'School page: when you play and the mic is allowed, the page listens to the music for a few seconds and sets Sync by itself, then turns the mic off. Sync shows a red dot and Auto while it listens. Turn it on or off in the Sync menu.',
   ],
