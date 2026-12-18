@@ -538,7 +538,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback,useMemo} = React;
-const VERSION='0.397';
+const VERSION='0.398';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -578,6 +578,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.398':[
+    'Music book: fixed "Could not read this PDF" on Android phones (the file is now read the moment you pick it).',
+  ],
   '0.397':[
     'Library: Add music book. Choose a PDF of many songs: it finds where each song starts, you check the split, and each song gets its own PDF in its files.',
   ],
@@ -5369,20 +5372,22 @@ function BookThumb({doc,page,cls,children,onClick}){ const ref=useRef(null);
   return <div ref={ref} className={cls} onClick={onClick}>{children}</div>; }
 function BookImport({state,update,onClose}){
   const songs=state.songs||[];
-  const [phase,setPhase]=useState('pick'); const [msg,setMsg]=useState(''); const [file,setFile]=useState(null); const [doc,setDoc]=useState(null); const [N,setN]=useState(0);
+  const [phase,setPhase]=useState('pick'); const [msg,setMsg]=useState(''); const [file,setFile]=useState(null); const bytesRef=useRef(null); const [doc,setDoc]=useState(null); const [N,setN]=useState(0);
   const [starts,setStarts]=useState([]); const [grid,setGrid]=useState(false); const [keep,setKeep]=useState(true); const [prog,setProg]=useState('');
   const [cat,setCat]=useState(()=>{const m=(MY_INSTRS||[]).find(x=>FILE_CATS.some(c=>c.id===x));return m||'other';});
   const busy=phase==='read'||phase==='save'; useBackHandler(!busy,onClose);
   const bookName=file?file.name.replace(/\.pdf$/i,''):'';
-  const read=async f=>{ setFile(f);setPhase('read');setMsg('');
-    try{ await sfuLoadScriptOnce(BK_PDFJS); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc=BK_PDFJS.replace('pdf.min.js','pdf.worker.min.js');
-      const d=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise; setDoc(d); setN(d.numPages);
+  /* the bytes are read at once, before the picker is cleared or anything loads: Android may drop access to a picked file after that */
+  const pick=e=>{ const f=Array.from(e.target.files||[])[0]; if(!f){e.target.value='';return;} const p=f.arrayBuffer(); e.target.value=''; read(f,p); };
+  const read=async(f,pBytes)=>{ setFile(f);setPhase('read');setMsg('');
+    try{ const buf=await pBytes; bytesRef.current=buf; await sfuLoadScriptOnce(BK_PDFJS); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc=BK_PDFJS.replace('pdf.min.js','pdf.worker.min.js');
+      const d=await lib.getDocument({data:new Uint8Array(buf.slice(0))}).promise; setDoc(d); setN(d.numPages);
       let outline=[]; try{ const walk=async(items)=>{for(const o of items||[]){let dest=o.dest;if(typeof dest==='string')dest=await d.getDestination(dest);if(Array.isArray(dest)&&dest[0]){try{const pi=typeof dest[0]==='number'?dest[0]:await d.getPageIndex(dest[0]);outline.push({title:o.title,page:pi+1});}catch(_){}} await walk(o.items);}}; await walk(await d.getOutline()); }catch(_){}
       const pages=[]; let txt=0; for(let p=1;p<=d.numPages;p++){ setProg('Reading page '+p+' / '+d.numPages); const pg=await d.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent(); const ls=bookLines(tc.items,vp.height); txt+=ls.length; pages.push(ls); }
       const st=bookAssign(bookDetect(pages,outline,songs),songs); setStarts(st); setProg('');
       if(!st.length){ setGrid(true); setMsg(txt?'No song starts were found. Tap the first page of each song below.':'This PDF has no text (a scan), so it can\'t be read automatically. Tap the first page of each song below.'); }
       setPhase('review');
-    }catch(e){ setPhase('pick'); setMsg('Could not read this PDF: '+((e&&e.message)||e)); } };
+    }catch(e){ setPhase('pick'); setMsg(/NotFound|NotReadable|could not be found/i.test(String((e&&(e.name+' '+e.message))||e))?'The phone did not let the page open that file. Save the PDF to the phone first (Downloads), then choose it again.':'Could not read this PDF: '+((e&&e.message)||e)); } };
   const rows=bookRanges(starts,N);
   const toggle=p=>setStarts(ss=>ss.some(x=>x.page===p)?ss.filter(x=>x.page!==p):[...ss,{page:p,name:'',songId:''}].sort((a,b)=>a.page-b.page));
   const setRow=(page,k,v)=>setStarts(ss=>ss.map(x=>x.page===page?{...x,[k]:v}:x));
@@ -5390,7 +5395,7 @@ function BookImport({state,update,onClose}){
   const chosen=rows.filter(r=>r.songId&&songs.some(s=>s.id===r.songId));
   const dupSong=(()=>{const c={};chosen.forEach(r=>c[r.songId]=(c[r.songId]||0)+1);return Object.keys(c).some(k=>c[k]>1);})();
   const save=async()=>{ setPhase('save');setMsg('');
-    try{ await sfuLoadScriptOnce(BK_PDFLIB); const {PDFDocument}=window.PDFLib; const src=await PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true});
+    try{ await sfuLoadScriptOnce(BK_PDFLIB); const {PDFDocument}=window.PDFLib; const src=await PDFDocument.load(bytesRef.current.slice(0),{ignoreEncryption:true});
       const adds=[],skipped=[]; let i=0;
       for(const r of chosen){ i++; const so=songs.find(s=>s.id===r.songId); setProg('Saving '+i+' / '+chosen.length+': '+so.title);
         const out=await PDFDocument.create(); const idx=[];for(let p=r.page;p<=r.to;p++)idx.push(p-1); (await out.copyPages(src,idx)).forEach(pg=>out.addPage(pg));
@@ -5398,7 +5403,7 @@ function BookImport({state,update,onClose}){
         if(bytes.length>FILE_CAP){skipped.push(so.title);continue;}
         const id=uid(),up=await uploadFileToStorage(id,new File([bytes],name,{type:'application/pdf'}));
         adds.push({songId:so.id,f:{id,name,kind:'upload',url:up.url,path:up.path,size:bytes.length,type:fileKind(name),cat,book:{name:bookName,from:r.page,to:r.to}}}); }
-      let libItem=null; if(keep){ setProg('Keeping the whole book in the Library'); const id=uid(),up=await uploadFileToStorage('lib-'+id,file);
+      let libItem=null; if(keep){ setProg('Keeping the whole book in the Library'); const id=uid(),up=await uploadFileToStorage('lib-'+id,new File([bytesRef.current],file.name,{type:'application/pdf'}));
         libItem={id,kind:'file',title:bookName,url:up.url,path:up.path,name:file.name,size:file.size,type:'application/pdf',text:'Music book, '+N+' pages',songIds:[...new Set(adds.map(a=>a.songId))],artist:'',tags:['music book'],by:actorName(),ts:new Date().toISOString()}; }
       const old=[]; update(st=>{ for(const a of adds){ const so=st.songs.find(x=>x.id===a.songId); if(!so)continue; if(!Array.isArray(so.files))so.files=[];
           so.files=so.files.filter(f=>{const same=f.book&&f.book.name===bookName&&f.cat===cat&&!f.stem;if(same&&f.path)old.push(f.path);return!same;}); so.files.push(a.f); }
@@ -5413,7 +5418,7 @@ function BookImport({state,update,onClose}){
       <div className="modaltitle">📚 Add music book</div>
       {phase==='pick'&&<React.Fragment>
         <div style={{fontSize:13.5,color:'var(--muted)',marginBottom:12}}>Choose a PDF with many songs. It is split into one PDF per song, and each goes into that song's files. You check the split before anything is saved.</div>
-        <label className="btn" style={{cursor:'pointer'}}><input type="file" accept="application/pdf,.pdf" hidden onChange={e=>{const f=Array.from(e.target.files||[])[0];e.target.value='';if(f)read(f);}}/>Choose PDF</label>
+        <label className="btn" style={{cursor:'pointer'}}><input type="file" accept="application/pdf,.pdf" hidden onChange={pick}/>Choose PDF</label>
       </React.Fragment>}
       {(phase==='read'||phase==='save')&&<div style={{padding:'18px 0',textAlign:'center'}}><div className="big">{phase==='read'?'Reading the book…':'Saving…'}</div><div style={{fontSize:13,color:'var(--muted)',marginTop:6}}>{prog}</div></div>}
       {msg&&<div style={{fontSize:13.5,margin:'8px 0 12px',color:phase==='done'?'var(--text)':'#F2A33D'}}>{msg}</div>}
