@@ -538,7 +538,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback,useMemo} = React;
-const VERSION='0.400';
+const VERSION='0.401';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -578,6 +578,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.401':[
+    'Music book: scanned songbooks find every song from its "Words & Music by" line and take the names from the contents page, so each song comes with its name filled in.',
+  ],
   '0.400':[
     'Music book: scanned books are read too (the text on each page is recognised), the contents page is used to find where each song starts, and the artist, album and file type are taken from the book\'s name.',
   ],
@@ -5346,24 +5349,43 @@ function bookLines(items,ph){ const it=items.filter(i=>i.str&&i.str.trim()).map(
   return lines.map(l=>{ const ps=l.parts.sort((a,b)=>a.x-b.x); let t=''; ps.forEach((p,k)=>{ const prev=ps[k-1]; t+=(prev&&!(prev.w&&p.x-(prev.x+prev.w)<.12*Math.min(prev.h,p.h)&&!/\s$/.test(prev.s))?' ':'')+p.s; });
     return {text:t.replace(/\s+/g,' ').trim(),h:l.h,y:l.y,ph}; }); }
 const BK_CREDIT=/^(words|music|lyrics|words and music|music and lyrics|by|arranged|arr\.?|composed|מילים|לחן|עיבוד)\b/i;
-function bookStrongCredit(t){ return /^(words|music|lyrics)\b.*\bby\b|^(arranged|arr\.?) by\b|^(מילים|לחן)/i.test(String(t||'').replace(/^[^\p{L}]+/u,'')); }
-function bookIsCredit(t){ return BK_CREDIT.test(String(t||'').replace(/^[^\p{L}]+/u,'')); }
+const bkLead=t=>String(t||'').replace(/^[^\p{L}\d]+/u,'');
+// a song's credit line. OCR misspells "Words" (Worbps, WoRrDs, Worps…), so "… Music by" anywhere in the line counts too
+function bookStrongCredit(t){ const x=bkLead(t); return /\bmusic\s*by\b/i.test(x)||/^(words|lyrics)\b.*\bby\b|^(arranged|arr\.?) by\b|^(מילים|לחן)/i.test(x)||/^w\w{2,6}\s*(&|and)\s*m\w{3,5}\s*b\w\b/i.test(x); }
+function bookIsCredit(t){ return BK_CREDIT.test(bkLead(t))||bookStrongCredit(t); }
 // lines that come back on many pages (a download site's watermark, a running header) are not titles
 function bookStrip(pages){ const N=pages.length,hs=pages.flat().map(l=>l.h).filter(h=>h>0).sort((a,b)=>a-b),body=hs.length?hs[Math.floor(hs.length/2)]:0; if(N<4){ const r=pages.slice(); r.body=body; return r; }
   const cnt={}; pages.forEach(ls=>{ new Set(ls.map(l=>sfuNorm(l.text))).forEach(k=>{cnt[k]=(cnt[k]||0)+1;}); });
   const r=pages.map(ls=>ls.filter(l=>{const k=sfuNorm(l.text),c=cnt[k]||0; if(!k) return false; if(bookIsCredit(l.text)) return true; return !(c>=Math.max(3,N*.6)||(c>=Math.max(3,N*.3)&&(l.y>(l.ph||1)*.85||l.y<(l.ph||1)*.06)));})); r.body=body; return r; }
-function bookTitleCase(t){ t=String(t||'').replace(/\s+/g,' ').trim(); if(/[a-z]/.test(t)||!/[A-Z]/.test(t)) return t; return t.toLowerCase().replace(/(^|[\s(\-"'/])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()); }
-// a contents page: several lines "Title ..... 12" (or "12 Title") in the first pages. Returns [{title,n}] sorted by printed page, or null
-function bookContents(pages){ const N=pages.length,out=[],seen=new Set(),all=[]; let last=0;
-  for(let i=0;i<Math.min(10,N);i++){ const ls=pages[i]||[]; const es=[];
-    ls.forEach(l=>{ const t=l.text.trim(); let m=t.match(/^(.*?\p{L}.*?)[\s.·•…_\-–—:]*\s*(\d{1,3})$/u),title,n;
-      if(m){title=m[1];n=+m[2];} else if((m=t.match(/^(\d{1,4})\s*[.·…_]{3,}\s*(\d{1,3})$/))){title=m[1];n=+m[2];} else if((m=t.match(/^(\d{1,3})[\s.·•…_\-–—:]+(.*\p{L}.*)$/u))){n=+m[1];title=m[2];}
-      if(!m&&/[.·…_]{3,}/.test(t)&&/\p{L}{2}/u.test(t.split(/[.·…_]{3,}/)[0])){ title=t; n=0; m=true; }
-      if(!m) return; title=title.split(/\s*[.·…_]{2,}/)[0]; let tw=title.trim().split(/\s+/); while(tw.length>1&&/^[a-z.,:;·…_]{5,}$/.test(tw[tw.length-1])&&/(.)\1/.test(tw[tw.length-1])&&/^[ocenrsuvwmia.,:;·…_]+$/.test(tw[tw.length-1])) tw.pop(); title=tw.join(' ');
-      title=title.replace(/[\s.·•…_\-–—:]+$/,'').trim(); if(title.replace(/[^\p{L}\d]/gu,'').length<2||n>N+40) return; es.push({title:bookTitleCase(title),n}); });
-    const nn=es.filter(e=>e.n),dt=new Set(nn.map(e=>sfuNorm(e.title))).size; let up=0; for(let k=1;k<nn.length;k++) if(nn[k].n>=nn[k-1].n) up++;
-    if(dt>=3&&dt>=.7*nn.length&&up>=.7*(nn.length-1)&&es.length>=.35*ls.length){ es.forEach(e=>{const k=sfuNorm(e.title);if(!seen.has(k)){seen.add(k);all.push(e.title);if(e.n)out.push(e);}}); last=i+1; } else if(last&&i>last) break; }
-  if(out.length<3) return null; out.sort((a,b)=>a.n-b.n); out.last=last; out.all=all; return out; }
+// ALL CAPS → Title Case; with ocr, also small caps read as mixed case ("LiFe IN TECHNICOLOR")
+function bookTitleCase(t,ocr){ t=String(t||'').replace(/\s+/g,' ').trim(); if(!/[A-Z]/.test(t)) return t; const ws=t.split(' ');
+  const caps=!/[a-z]/.test(t)||(ocr&&(ws.some(w=>/[a-z]/.test(w)&&/^.\S*[A-Z]/.test(w))||(ws.some(w=>/^[A-Z]{2,}$/.test(w))&&ws.some(w=>/[a-z]/.test(w)))));
+  return caps?t.toLowerCase().replace(/(^|[\s(\-"'/])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):t; }
+// one contents line → {title, n} (n = printed page, 0 when missing or unreadable)
+function bookEntry(t,ocr){ t=String(t||'').trim(); if(/^(contents|table of contents|index|songs|תוכן|תוכן העניינים|תוכן ענינים|מפתח)$/i.test(bkLead(t).replace(/\W+$/,''))) return null;
+  let n=0,title=t,m;
+  if((m=t.match(/^(.*?)[\s.·•…_\-–—:|»«]*(\d{1,3})[\s»«|.:]*$/))&&/[\p{L}\d]/u.test(m[1])){ title=m[1]; n=+m[2]; }
+  else if((m=t.match(/^(\d{1,3})[\s.·•…_\-–—:|]+(.*\p{L}.*)$/u))){ n=+m[1]; title=m[2]; }
+  title=title.split(/\s*[.·…_]{2,}/)[0]; let tw=title.trim().split(/\s+/); while(tw.length>1&&/^[a-z.,:;·…_]{5,}$/.test(tw[tw.length-1])&&/(.)\1/.test(tw[tw.length-1])&&/^[ocenrsuvwmia.,:;·…_]+$/.test(tw[tw.length-1])) tw.pop();
+  title=bkLead(tw.join(' ')).replace(/[\s.·•…_\-–—:|»«]+$/,'').trim(); const al=(title.match(/[\p{L}\d]/gu)||[]).length;
+  if(al<2||title.length>60||al<.75*title.replace(/\s/g,'').length||/[()\[\]{}%=]/.test(title)) return null; return {title:bookTitleCase(title,ocr),n}; }
+// a contents page, in the first 10 pages: mostly short title lines (≥3 ending in a page number, often misread by OCR), no credit line.
+// Returns the entries with a page number, sorted, plus .all = every title in listing order, or null
+function bookContents(pages,ocr){ const N=pages.length,ok=[];
+  for(let i=0;i<Math.min(10,N);i++){ const ls=(pages[i]||[]).filter(l=>/[\p{L}\d]/u.test(l.text)); if(ls.length<3||ls.some(l=>bookStrongCredit(l.text))) continue;
+    const es=[],sn=new Set(); let cf=0,dup=0; ls.forEach(l=>{ const e=bookEntry(l.text,ocr); if(!e) return; const k=sfuNorm(e.title); if(sn.has(k)){ dup++; const o=es.find(x=>sfuNorm(x.title)===k); if(o&&!o.n&&e.n) o.n=e.n; return; } sn.add(k); es.push(e); cf+=l.cf==null?100:l.cf; });
+    if(es.length>=3&&es.filter(e=>e.n).length>=2&&new Set(es.map(e=>sfuNorm(e.title))).size>=.8*es.length&&es.length>=.6*(ls.length-dup)&&cf/es.length>=45&&es.filter(e=>e.title.length<=40).length>=.85*es.length) ok.push({i,es,nn:es.filter(e=>e.n).length}); }
+  if(!ok.length) return null; const b0=ok.reduce((a,b)=>b.nn>a.nn?b:a); let es=b0.es,last=b0.i+1; for(let k=ok.indexOf(b0)+1;k<ok.length&&ok[k].i===last;k++){ es=es.concat(ok[k].es); last=ok[k].i+1; }
+  const seen=new Set(); es=es.filter(e=>{const k=sfuNorm(e.title); if(seen.has(k)) return false; seen.add(k); return true;});
+  const out=es.filter(e=>e.n).sort((a,b)=>a.n-b.n); out.all=es.map(e=>e.title); out.last=last; return out; }
+function bookSim(a,b){ a=sfuNorm(a).replace(/ /g,''); b=sfuNorm(b).replace(/ /g,''); return a&&b?1-sfuLev(a,b)/Math.max(a.length,b.length):0; }
+// song starts found by their credit line get the contents titles, in order; a title read on the page steers which one (OCR garbles both)
+function bookAlign(starts,titles){ const k=starts.length,m=titles.length,S=(i,j)=>{ if(!starts[i].name) return .25; const x=bookSim(starts[i].name,titles[j]); return x>=.3?x:.1; };
+  const dp=Array.from({length:k+1},()=>new Array(m+1).fill(0));
+  for(let i=1;i<=k;i++) for(let j=1;j<=m;j++) dp[i][j]=Math.max(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]+S(i-1,j-1));
+  const pair=new Array(k).fill(null); for(let i=k,j=m;i>0&&j>0;){ if(dp[i][j]===dp[i-1][j-1]+S(i-1,j-1)&&dp[i][j]!==dp[i-1][j]&&dp[i][j]!==dp[i][j-1]){ pair[i-1]=j-1; i--; j--; } else if(dp[i][j]===dp[i-1][j]) i--; else j--; }
+  const clean=t=>{ const x=String(t||'').replace(/\s/g,''),l=(x.match(/\p{L}/gu)||[]).length; return l>=3&&l>=.8*x.length; };
+  return starts.map((st,i)=>({page:st.page,name:pair[i]!=null&&(!clean(st.name)||bookSim(st.name,titles[pair[i]])>=.3)?titles[pair[i]]:st.name})); }
 function bookTop(ls){ const ph=(ls[0]&&ls[0].ph)||1; return ls.filter(l=>l.y<=ph*.38).map(l=>l.text).join(' '); }
 // place each contents entry on a page: find the page-number offset where most titles are at the top of their page, then check each one ±2 pages
 function bookPlace(ents,pages){ const N=pages.length,tops=pages.map(bookTop),hit=(t,p)=>p>=1&&p<=N&&tops[p-1]&&sfuScore(t,'',tops[p-1])>=.85;
@@ -5381,7 +5403,7 @@ function bookBestSong(name,songs,min){ let best=null,bs=0; for(const s of songs)
 function bookDetect(pages,outline,songs,scan){ const N=pages.length;
   const ol=(outline||[]).filter(o=>o.page>=1&&o.page<=N&&String(o.title||'').trim());
   if(ol.length>=2){ const by={}; for(const o of ol){ const prev=by[o.page]; if(!prev||(!bookBestSong(prev.name,songs)&&bookBestSong(o.title,songs))||(!bookBestSong(prev.name,songs)&&!bookBestSong(o.title,songs)))by[o.page]={page:o.page,name:String(o.title).trim()}; } return Object.values(by).sort((a,b)=>a.page-b.page); }
-  const ents=bookContents(pages); let placed=null; if(ents){ const pl=bookPlace(ents,pages); if(pl.length>=2) placed=pl; }
+  const ents=bookContents(pages,scan); let placed=null; if(ents){ const pl=bookPlace(ents,pages); if(pl.length>=2) placed=pl; }
   const hs=pages.flat().map(l=>l.h).filter(h=>h>0).sort((a,b)=>a-b),body=pages.body||(hs.length?hs[Math.floor(hs.length/2)]:0),out=[];let lastKey='';
   let creditPages=0; const credit={test:bookIsCredit};
   pages.forEach((lines,i)=>{ if(!lines.length)return; const ph=lines[0].ph||1,top=lines.filter(l=>l.y<=ph*(scan?.32:.3)),ok=l=>/\p{L}{2}/u.test(l.text)&&l.text.length<=70&&!credit.test(l.text);
@@ -5389,8 +5411,9 @@ function bookDetect(pages,outline,songs,scan){ const N=pages.length;
     if(!name){ const head=top.filter(l=>body&&l.h>=(scan?1.6:1.35)*body&&ok(l)&&(!scan||l.y<=ph*.18)).sort((a,b)=>b.h-a.h||a.y-b.y)[0]; if(head) name=head.text; }
     if(!name){ const t=top.map(l=>l.text).join(' '); const m=songs.map(s=>({s,sc:sfuScore(s.title,'',t)})).filter(x=>x.sc>=1&&sfuNorm(x.s.title).replace(/ /g,'').length>=4).sort((a,b)=>b.sc-a.sc)[0]; if(m)name=m.s.title; }
     if(!name&&ci>=0&&bookStrongCredit(top[ci].text)){ creditPages++; out.push({page:i+1,name:'',cr:true}); lastKey=''; return; }
-    if(!name)return; name=bookTitleCase(name); if(ci>0) creditPages++; const key=sfuNorm(name).replace(/\b(cont(inued)?|המשך)\b/g,'').replace(/ /g,''); if(key&&key===lastKey)return; lastKey=key; out.push({page:i+1,name,cr:ci>=0}); });
+    if(!name)return; name=bookTitleCase(bkLead(name),scan); if(ci>0) creditPages++; const key=sfuNorm(name).replace(/\b(cont(inued)?|המשך)\b/g,'').replace(/ /g,''); if(key&&key===lastKey)return; lastKey=key; out.push({page:i+1,name,cr:ci>=0}); });
   const det=(creditPages>=3?out.filter(o=>o.cr):out).map(o=>({page:o.page,name:o.name,cr:o.cr}));
+  if(ents&&ents.all&&creditPages>=3){ const cr=det.filter(o=>o.cr); if(cr.length>=Math.max(3,.5*ents.all.length)) return bookAlign(cr,ents.all); }
   if(!placed) return det.filter(o=>o.name||o.cr).map(o=>({page:o.page,name:o.name}));
   /* songs the contents list missed (or OCR could not read there) but whose page has a credit line */
   det.forEach(o=>{ if((o.cr||(!scan&&o.name&&o.page>(ents.last||0)))&&!placed.some(x=>x.page===o.page)&&!(o.name&&placed.some(x=>x.name&&(sfuScore(x.name,'',o.name)>=.85||sfuScore(o.name,'',x.name)>=.85)))) placed.push({page:o.page,name:o.name}); });
@@ -5409,8 +5432,9 @@ function BookThumb({doc,page,cls,children,onClick}){ const ref=useRef(null);
 // each start is matched to an existing library song by title (each once); the others become new library songs. Contents / index pages and a cover named like the book start unticked
 function bookAssignLib(starts,lib,bookName){ const cand=[];starts.forEach((st,i)=>{for(const e of lib){const m=bookBestSong(st.name,[e],.85);if(m)cand.push({i,e,sc:m.score});}});
   cand.sort((a,b)=>b.sc-a.sc);const used=new Set(),got={};for(const c of cand){if(got[c.i]!=null||used.has(c.e.id))continue;got[c.i]=c.e.id;used.add(c.e.id);}
-  const skip=n=>/^(contents|table of contents|index|תוכן|תוכן העניינים|תוכן ענינים|מפתח)$/i.test(sfuNorm(n))||(!!bookName&&sfuNorm(n).replace(/ /g,'').length>=4&&sfuNorm(bookName).replace(/ /g,'').includes(sfuNorm(n).replace(/ /g,'')));
-  return starts.map((st,i)=>({...st,title:st.name,entryId:got[i]||'',on:!skip(st.name)})); }
+  const skip=n=>/^(contents|table of contents|index|תוכן|תוכן העניינים|תוכן ענינים|מפתח)$/i.test(sfuNorm(n))||(!!bookName&&sfuNorm(n).replace(/ /g,'')===sfuNorm(bookName).replace(/ /g,''));
+  const cover=(n,i)=>i===0&&starts.length>1&&!!bookName&&sfuNorm(n).replace(/ /g,'').length>=4&&sfuNorm(bookName).replace(/ /g,'').includes(sfuNorm(n).replace(/ /g,''));
+  return starts.map((st,i)=>({...st,title:st.name,entryId:got[i]||'',on:!skip(st.name)&&!cover(st.name,i)})); }
 function BookImport({state,update,onClose}){
   const lib=state.library||[];
   const [phase,setPhase]=useState('pick'); const [msg,setMsg]=useState(''); const [file,setFile]=useState(null); const bytesRef=useRef(null); const [doc,setDoc]=useState(null); const [N,setN]=useState(0);
@@ -5436,7 +5460,7 @@ function BookImport({state,update,onClose}){
             .filter(l=>{ const t=l.text.replace(/\s/g,''),lt=(t.match(/[\p{L}\d]/gu)||[]).length; return l.cf>30&&lt>=2&&lt>=.6*t.length; }); };
         /* two readers side by side; the top third of each page alone (staves confuse OCR of a whole page), and a whole page only when its top looks like a contents list */
         const one=async(w,p)=>{ const pg=await d.getPage(p),v1=pg.getViewport({scale:1}); let ls=await ocr(w,pg,v1,.34,1100);
-          if(p<=Math.min(10,d.numPages)&&(ls.some(l=>/contents|index|תוכן|מפתח/i.test(l.text))||ls.filter(l=>/\d{1,3}$/.test(l.text)).length>=2)) ls=ls.filter(l=>l.y<=v1.height*.33).concat((await ocr(w,pg,v1,1,1400)).filter(l=>l.y>v1.height*.33));
+          if(p<=Math.min(10,d.numPages)&&ls.length>=2&&!ls.some(l=>bookStrongCredit(l.text))) { const fl=await ocr(w,pg,v1,1,1400); const lead=t=>t.split(/\s*[.·…_]{2,}/)[0]; ls=fl.concat(ls.filter(l=>!fl.some(x=>bookSim(lead(x.text),lead(l.text))>=.6))); }
           op[p-1]=ls; done++; setProg('Reading scanned page '+done+' / '+d.numPages); };
         let next=1; try{ await Promise.all(ws.map(async w=>{ while(next<=d.numPages){ const p=next++; await one(w,p); } })); }finally{ ws.forEach(w=>{try{w.terminate();}catch(_){}}); } pages=bookStrip(op); }
       const st=bookAssignLib(bookDetect(pages,outline,lib,scan),lib,f.name.replace(/\.pdf$/i,'')); setStarts(st); setProg('');

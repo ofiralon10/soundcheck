@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.400**.
+  to confirm a deploy landed. Current version: **0.401**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -447,6 +447,13 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
   file name has Hebrew), **two workers** in parallel. OCR the **top 34% of each page alone** — on a whole page the staves wreck OCR's
   layout and the title is lost; a page is read whole only when its top looks like a contents list. Lines below 30% confidence or
   mostly non-letters are dropped; dot leaders that OCR turns into letters are cut from contents titles. ~1.5 s/page on a PC.
+- **v0.401, tuned on a real scan** (Hal Leonard Coldplay piano book, 67 pages, image-only + a converter watermark): OCR misspells
+  "Words" (Worbps, WoRrDs…) so any "… Music by" line is a credit (`bookStrongCredit`); printed page numbers on the contents page come
+  out garbled, so `bookContents` recognises the page by its look (short clean lines, ≥3 ending in a number, no credit line) and keeps
+  every title in order (`.all`). When ≥3 pages have credit lines, those pages ARE the starts and `bookAlign` pairs them with the
+  contents titles in order (DP; a heading read on the page steers it via `bookSim`, a clean heading unlike the title wins). Pages 1–10
+  without a credit line are also OCR'd whole and merged with the top-strip lines (dedup by `bookSim`). Result on that book: 13/13
+  songs, right pages, names filled (one OCR-garbled name). Test replay: scratchpad `booktest/cpr.js` + `cp.json`.
 - `bookMeta(fileName)` fills artist / album / file type from names like "Coldplay - Viva La Vida (Piano Songbook)".
 
 ### Gallery tab (formerly "Album")
