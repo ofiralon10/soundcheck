@@ -5373,8 +5373,8 @@ function bookEntry(t,ocr){ t=String(t||'').trim(); if(/^(contents|table of conte
 // Returns the entries with a page number, sorted, plus .all = every title in listing order, or null
 function bookContents(pages,ocr){ const N=pages.length,ok=[];
   for(let i=0;i<Math.min(10,N);i++){ const ls=(pages[i]||[]).filter(l=>/[\p{L}\d]/u.test(l.text)); if(ls.length<3||ls.some(l=>bookStrongCredit(l.text))) continue;
-    const es=[]; let cf=0; ls.forEach(l=>{ const e=bookEntry(l.text,ocr); if(e){ es.push(e); cf+=l.cf==null?100:l.cf; } });
-    if(es.length>=3&&es.filter(e=>e.n).length>=2&&new Set(es.map(e=>sfuNorm(e.title))).size>=.8*es.length&&es.length>=.6*ls.length&&cf/es.length>=45&&es.filter(e=>e.title.length<=40).length>=.85*es.length) ok.push({i,es,nn:es.filter(e=>e.n).length}); }
+    const es=[],sn=new Set(); let cf=0,dup=0; ls.forEach(l=>{ const e=bookEntry(l.text,ocr); if(!e) return; const k=sfuNorm(e.title); if(sn.has(k)){ dup++; const o=es.find(x=>sfuNorm(x.title)===k); if(o&&!o.n&&e.n) o.n=e.n; return; } sn.add(k); es.push(e); cf+=l.cf==null?100:l.cf; });
+    if(es.length>=3&&es.filter(e=>e.n).length>=2&&new Set(es.map(e=>sfuNorm(e.title))).size>=.8*es.length&&es.length>=.6*(ls.length-dup)&&cf/es.length>=45&&es.filter(e=>e.title.length<=40).length>=.85*es.length) ok.push({i,es,nn:es.filter(e=>e.n).length}); }
   if(!ok.length) return null; const b0=ok.reduce((a,b)=>b.nn>a.nn?b:a); let es=b0.es,last=b0.i+1; for(let k=ok.indexOf(b0)+1;k<ok.length&&ok[k].i===last;k++){ es=es.concat(ok[k].es); last=ok[k].i+1; }
   const seen=new Set(); es=es.filter(e=>{const k=sfuNorm(e.title); if(seen.has(k)) return false; seen.add(k); return true;});
   const out=es.filter(e=>e.n).sort((a,b)=>a.n-b.n); out.all=es.map(e=>e.title); out.last=last; return out; }
@@ -5460,7 +5460,7 @@ function BookImport({state,update,onClose}){
             .filter(l=>{ const t=l.text.replace(/\s/g,''),lt=(t.match(/[\p{L}\d]/gu)||[]).length; return l.cf>30&&lt>=2&&lt>=.6*t.length; }); };
         /* two readers side by side; the top third of each page alone (staves confuse OCR of a whole page), and a whole page only when its top looks like a contents list */
         const one=async(w,p)=>{ const pg=await d.getPage(p),v1=pg.getViewport({scale:1}); let ls=await ocr(w,pg,v1,.34,1100);
-          if(p<=Math.min(10,d.numPages)&&ls.length>=2&&!ls.some(l=>bookStrongCredit(l.text))) { const fl=await ocr(w,pg,v1,1,1400); ls=fl.concat(ls.filter(l=>!fl.some(x=>bookSim(x.text,l.text)>=.6))); }
+          if(p<=Math.min(10,d.numPages)&&ls.length>=2&&!ls.some(l=>bookStrongCredit(l.text))) { const fl=await ocr(w,pg,v1,1,1400); const lead=t=>t.split(/\s*[.·…_]{2,}/)[0]; ls=fl.concat(ls.filter(l=>!fl.some(x=>bookSim(lead(x.text),lead(l.text))>=.6))); }
           op[p-1]=ls; done++; setProg('Reading scanned page '+done+' / '+d.numPages); };
         let next=1; try{ await Promise.all(ws.map(async w=>{ while(next<=d.numPages){ const p=next++; await one(w,p); } })); }finally{ ws.forEach(w=>{try{w.terminate();}catch(_){}}); } pages=bookStrip(op); }
       const st=bookAssignLib(bookDetect(pages,outline,lib,scan),lib,f.name.replace(/\.pdf$/i,'')); setStarts(st); setProg('');
