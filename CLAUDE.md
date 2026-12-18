@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.395**.
+  to confirm a deploy landed. Current version: **0.396**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -87,7 +87,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 
 ## Tabs & components (staging.html, v0.328)
 
-**Tab bar order**: Stage · Setlist · Rehearsals · **Admin** · Shows · Gallery · Setup · **Help**.
+**Tab bar order**: Stage · Setlist · Rehearsals · **Admin** · Shows · **Library** · Gallery · Setup · **Help**.
 On phones only the first 4 show inline; the rest fold into a "More" (…) sheet (`TabBar`,
 overflow via `useWide(760)`). The **Admin tab** (see "AI Manager" section) is gated to the
 manager-chat allowlist; **Help** (see below) is public.
@@ -420,6 +420,15 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
   cards for gesture actions (pinch-zoom, draw) — with a "–" that collapses to a "Show guide" pill.
 - Tagged controls carry `data-coach` (e.g. `practice-<id>`, `files-<id>`, `addfile-<cat>`,
   `zoom-set`, `draw-save`, `draw-clear`, `rec-start/go/stop/save`, `stem-close`, `chmute-<id>` etc.).
+
+### Library tab (v0.396)
+- The band's archive of material about songs and artists: `state.library[]` = `{id, kind:'link'|'file'|'note', title, url, path,
+  name, size, type, text, songIds[], artist, tags[], by, ts}` (defaults in `defaultState()`/`migrate()`). Files upload to
+  `files/{BOARD}/lib-{id}-{name}`; deleting an item deletes its Storage object.
+- One search box (`libTokens`/`libMatch`, accent- and niqqud-insensitive, every word must match) over title, text, link,
+  file name, artist, tags and the linked songs' titles/artists; it also lists matching **songs' own files** (`libSongFiles`,
+  "In the songs' files"). Type chips All/Links/Files/Notes/Song files; sort Newest/Title/Artist/Song. ⋯ = Edit / Copy link / Delete.
+  Tapping a linked song (♪) opens it on the Setlist.
 
 ### Gallery tab (formerly "Album")
 - Band photo gallery with thumbnail grid, sorted newest-first.

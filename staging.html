@@ -408,6 +408,14 @@
   .chip.on{background:var(--keys);border-color:var(--keys);color:#fff}
   .filterbar{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0}
   .filterhint{font-size:11.5px;color:var(--muted);margin:8px 2px 4px}
+  .lib-search{display:flex;gap:8px;align-items:center;margin-bottom:10px}.lib-search .inp{flex:1;margin:0}
+  .lib-kinds{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.lib-kinds .chip{cursor:pointer}.lib-kinds .chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .lib-item{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:8px}
+  .lib-ico{flex:none;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--surface-2);font-size:16px}
+  .lib-body{flex:1;min-width:0;cursor:pointer;direction:ltr;text-align:left}.lib-title{font-weight:600;overflow-wrap:anywhere}.lib-meta{font-size:12px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 8px}
+  .lib-tag{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}.lib-note{white-space:pre-wrap;font-size:13.5px;margin-top:7px;overflow-wrap:anywhere}
+  .lib-songs{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow-y:auto;padding:2px}.lib-songs .chip{cursor:pointer;direction:ltr}.lib-songs .chip.on{background:var(--accent,#2DD4BF);color:#000;border-color:transparent}
+  .lib-mark{background:rgba(255,214,10,.45);color:inherit;border-radius:3px}
   .empty{text-align:center;padding:46px 24px;color:var(--muted)}
   .empty .big{font-family:var(--display);font-weight:600;font-size:16px;color:var(--text);margin-bottom:6px}
   .empty .sm{font-size:13px;line-height:1.5}
@@ -524,8 +532,8 @@
 })();
 </script>
 <script type="text/babel">
-const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.395';
+const {useState,useEffect,useRef,useCallback,useMemo} = React;
+const VERSION='0.396';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -565,6 +573,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.396':[
+    'New Library tab: keep links, files and notes about your songs and their artists, tie them to songs, and find anything with one search, including the files already in your songs.',
+  ],
   '0.395':[
     'School page: the buttons on the bar above the notes get bigger when the bar has room (tablet, PC).',
   ],
@@ -1204,7 +1215,7 @@ async function deleteBandDoc(){ if(boardRef) await boardRef.delete(); }
 /* ---------- state helpers ---------- */
 function defaultState(){
   const members={}; INSTR.forEach(i=>members[i.id]={name:i.label});
-  return {band:'', bandArt:'', shows:[], members, songs:[], rehearsals:[], activity:[], access:{}, memberEmails:[], album:[], managerGuidelines:'', managerChatAllow:[], telegramBot:'', managerPlan:null, managerAutoPilot:false, _rev:0, _updatedAt:null};
+  return {band:'', bandArt:'', shows:[], members, songs:[], rehearsals:[], activity:[], access:{}, memberEmails:[], album:[], library:[], managerGuidelines:'', managerChatAllow:[], telegramBot:'', managerPlan:null, managerAutoPilot:false, _rev:0, _updatedAt:null};
 }
 function freshParts(){ const p={}; INSTR.forEach(i=>p[i.id]='todo'); return p; }
 function deriveFromStatus(st){ return st==='ready'?'ready' : (st==='practicing')?'practicing' : (st==='rehearsing'||st==='learning')?'learning' : 'todo'; }
@@ -1305,6 +1316,8 @@ function migrate(s){
   });
   if(!Array.isArray(s.activity)) s.activity=[];
   if(!Array.isArray(s.album)) s.album=[];
+  if(!Array.isArray(s.library)) s.library=[];
+  s.library.forEach(it=>{ if(!Array.isArray(it.songIds)) it.songIds=[]; if(!Array.isArray(it.tags)) it.tags=[]; if(!it.kind) it.kind=it.url?'link':'note'; });
   if(!s.access||typeof s.access!=='object') s.access={};
   if(!Array.isArray(s.memberEmails)) s.memberEmails=[];
   return s;
@@ -2143,6 +2156,7 @@ function App(){
       {tab==='rehearse' && <Rehearsals state={state} update={update} goSong={id=>{setTab('setlist');setGoSongId(id);}} />}
       {tab==='shows'    && <Shows state={state} update={update} pickShow={pickShow} selectedShowId={curShowId} user={user} />}
       {tab==='admin'    && canAdmin && <Admin state={state} update={update} user={user} showId={curShowId} pickShow={pickShow} />}
+      {tab==='library'  && <Library state={state} update={update} goSong={id=>{setTab('setlist');setGoSongId(id);}} />}
       {tab==='album'    && <Album state={state} update={update} />}
       {tab==='setup'    && <Setup state={state} update={update} user={user} onSignOut={signOut} onSwitch={switchBoard} />}
       {tab==='help'     && <Help state={state} startCoach={startCoach} />}
@@ -5179,6 +5193,138 @@ function CropModal({src,onCancel,onDone}){
   );
 }
 
+/* ---------- Library tab: the band's archive of links, files and notes about songs and artists ----------
+   state.library[] = {id, kind:'link'|'file'|'note', title, url, path, name, size, type, text, songIds[], artist, tags[], by, ts}.
+   One search box finds library items AND the songs' own files (by file name, song title or artist). */
+const LIB_KINDS=[['all','All'],['link','Links'],['file','Files'],['note','Notes'],['songfiles','Song files']];
+const libNorm=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u0591-\u05c7]/g,'');
+const libTokens=q=>libNorm(q).split(/[\s,]+/).filter(Boolean);
+// every search word must appear somewhere in the item (title, text, link, file name, artist, tags, or its songs' titles/artists)
+function libHay(it,songsById){ const ss=(it.songIds||[]).map(id=>songsById[id]).filter(Boolean);
+  return libNorm([it.title,it.text,it.url,it.name,it.artist,(it.tags||[]).join(' '),ss.map(s=>s.title+' '+(s.artist||'')).join(' ')].join(' \u0001 ')); }
+function libMatch(it,toks,songsById){ if(!toks.length) return true; const h=libHay(it,songsById); return toks.every(t=>h.includes(t)); }
+function libSongFiles(songs,toks){ if(!toks.length) return []; const out=[];
+  for(const s of songs) for(const f of (s.files||[])){ if(!f.url) continue; const h=libNorm([f.name,s.title,s.artist,f.cat].join(' ')); if(toks.every(t=>h.includes(t))) out.push({f,s}); }
+  return out.slice(0,60); }
+function libIcon(it){ return it.kind==='link'?'🔗':it.kind==='note'?'📝':/^image\//.test(it.type||'')?'🖼️':/^audio\//.test(it.type||'')?'🎵':/^video\//.test(it.type||'')?'🎬':/pdf/.test(it.type||'')?'📄':'📎'; }
+function libHost(u){ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(_){ return ''; } }
+function libMark(text,toks){ const t=String(text||''); if(!toks.length||!t) return t; const n=libNorm(t);
+  if(n.length!==t.length) return t; const hits=[]; toks.forEach(w=>{let i=0;while((i=n.indexOf(w,i))>=0){hits.push([i,i+w.length]);i+=w.length;}}); if(!hits.length) return t;
+  hits.sort((a,b)=>a[0]-b[0]); const out=[]; let last=0,k=0; for(const [a,b] of hits){ if(a<last) continue; if(a>last) out.push(t.slice(last,a)); out.push(<mark key={k++} className="lib-mark">{t.slice(a,b)}</mark>); last=b; } if(last<t.length) out.push(t.slice(last)); return out; }
+function Library({state,update,goSong}){
+  const songs=state.songs||[]; const songsById=useMemo(()=>Object.fromEntries(songs.map(s=>[s.id,s])),[songs]);
+  const artists=useMemo(()=>[...new Set(songs.map(s=>(s.artist||'').trim()).filter(Boolean).concat((state.library||[]).map(i=>(i.artist||'').trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b)),[songs,state.library]);
+  const [q,setQ]=useState(''); const [kind,setKind]=useState('all'); const [sort,setSort]=useState('new');
+  const [form,setForm]=useState(null); const [busy,setBusy]=useState(false); const [err,setErr]=useState('');
+  const [openId,setOpenId]=useState(null); const [menu,setMenu]=useState(null); const [confirmDel,setConfirmDel]=useState(null);
+  const closeForm=useCallback(()=>{setForm(null);setErr('');},[]); useBackHandler(!!form,closeForm);
+  const toks=libTokens(q);
+  let items=(state.library||[]).filter(it=>(kind==='all'||it.kind===kind)&&libMatch(it,toks,songsById));
+  const songName=it=>{const s=songsById[(it.songIds||[])[0]];return s?s.title:'\uffff';};
+  items=[...items].sort(sort==='artist'?(a,b)=>(a.artist||'\uffff').localeCompare(b.artist||'\uffff')||(b.ts||'').localeCompare(a.ts||'')
+    :sort==='song'?(a,b)=>songName(a).localeCompare(songName(b))||(b.ts||'').localeCompare(a.ts||''):sort==='title'?(a,b)=>(a.title||'').localeCompare(b.title||''):(a,b)=>(b.ts||'').localeCompare(a.ts||''));
+  const sf=(kind==='all'||kind==='songfiles')?libSongFiles(songs,toks):[];
+  const blank={id:null,kind:'link',title:'',url:'',text:'',songIds:[],artist:'',tags:'',file:null};
+  const startAdd=()=>{setErr('');setForm({...blank,kind:kind==='file'||kind==='note'?kind:'link'});};
+  const startEdit=it=>{setMenu(null);setErr('');setForm({...blank,...it,tags:(it.tags||[]).join(', '),file:null});};
+  const save=async()=>{ const f=form; const tags=String(f.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
+    let url=(f.url||'').trim(); if(f.kind==='link'){ if(!url) return setErr('Paste a link'); if(!/^[a-z]+:\/\//i.test(url)) url='https://'+url; }
+    if(f.kind==='note'&&!f.text.trim()&&!f.title.trim()) return setErr('Write something');
+    if(f.kind==='file'&&!f.id&&!f.file) return setErr('Choose a file');
+    const base={kind:f.kind,title:f.title.trim(),url:f.kind==='link'?url:(f.url||''),text:f.text||'',songIds:f.songIds,artist:(f.artist||'').trim(),tags};
+    setBusy(true); setErr('');
+    try{
+      if(f.kind==='file'&&f.file){ const id=f.id||uid(),file=f.file,path='files/'+BOARD+'/lib-'+id+'-'+file.name.replace(/[^\w.\-]+/g,'_');
+        const ref=storage.ref().child(path); await ref.put(file); const u=await ref.getDownloadURL();
+        if(f.id&&f.path&&f.path!==path) deleteStoragePath(f.path);
+        Object.assign(base,{url:u,path,name:file.name,size:file.size,type:file.type||'',title:base.title||file.name.replace(/\.[^.]+$/,'')}); if(!f.id) f.id=id; f._new=!(state.library||[]).some(x=>x.id===f.id); }
+      if(f.kind!=='file'){ base.path=''; if(f.id&&f.path) deleteStoragePath(f.path); }
+      if(!base.title) base.title=f.kind==='link'?(libHost(url)||url):(f.text||'').trim().split('\n')[0].slice(0,60);
+      const exists=f.id&&(state.library||[]).some(x=>x.id===f.id);
+      update(st=>{ if(!Array.isArray(st.library)) st.library=[];
+        if(exists){ const it=st.library.find(x=>x.id===f.id); if(it) Object.assign(it,base); }
+        else { st.library.push({id:f.id||uid(),...base,by:actorName(),ts:new Date().toISOString()}); logAct(st,'added "'+base.title+'" to the library'); }
+        return st; });
+      setForm(null);
+    }catch(e){ setErr('Could not save: '+((e&&e.message)||e)); }
+    setBusy(false); };
+  const del=it=>{ if(it.path) deleteStoragePath(it.path); update(st=>{st.library=(st.library||[]).filter(x=>x.id!==it.id); logAct(st,'removed "'+(it.title||'an item')+'" from the library'); return st;}); setConfirmDel(null); setMenu(null); };
+  const open=it=>{ if(it.kind==='note'){ setOpenId(openId===it.id?null:it.id); return; } if(it.url) window.open(it.url,'_blank','noopener'); };
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const total=(state.library||[]).length;
+  return (
+    <div className="page">
+      <div className="section-h">Library · {total}</div>
+      <div className="lib-search">
+        <input className="inp" type="search" dir="auto" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search songs, artists, links, notes, files…" aria-label="Search the library"/>
+        <select className="inp" style={{flex:'none',width:'auto'}} value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sort">
+          <option value="new">Newest</option><option value="title">Title</option><option value="artist">Artist</option><option value="song">Song</option>
+        </select>
+      </div>
+      <div className="lib-kinds">{LIB_KINDS.map(([k,l])=><button key={k} type="button" className={'chip'+(kind===k?' on':'')} onClick={()=>setKind(k)}>{l}</button>)}</div>
+      {kind!=='songfiles' && <div className="add-bar"><button className="btn ghost" onClick={startAdd}>+ Add to library</button></div>}
+      {kind!=='songfiles' && items.length===0 &&
+        <div className="empty"><div className="big">{total?'Nothing found':'The library is empty'}</div><div className="sm">{total?'Try other words, or another type.':'Keep links (videos, interviews, tabs), files and notes about your songs and their artists here, then find them with the search.'}</div></div>}
+      {kind!=='songfiles' && items.map(it=>{ const ss=(it.songIds||[]).map(id=>songsById[id]).filter(Boolean);
+        return <div key={it.id} className="lib-item">
+          <div className="lib-ico" aria-hidden="true">{libIcon(it)}</div>
+          <div className="lib-body" onClick={()=>open(it)} title={it.kind==='note'?'Show the note':'Open'}>
+            <div className="lib-title" dir="auto">{libMark(it.title,toks)}</div>
+            <div className="lib-meta">
+              {it.kind==='link'&&<span>{libHost(it.url)}</span>}
+              {it.artist&&<span>🎤 {libMark(it.artist,toks)}</span>}
+              {ss.map(s=><span key={s.id} style={{textDecoration:'underline',cursor:'pointer'}} onClick={e=>{e.stopPropagation();goSong(s.id);}}>♪ {s.title}</span>)}
+              {(it.tags||[]).map(t=><span key={t} className="lib-tag">{libMark(t,toks)}</span>)}
+              <span>{it.by?it.by+' · ':''}{fmtDate(it.ts)}</span>
+            </div>
+            {it.kind==='note'&&it.text&&(openId===it.id||toks.length>0)&&<div className="lib-note" dir="auto">{libMark(it.text,toks)}</div>}
+            {it.kind!=='note'&&it.text&&<div className="lib-note" dir="auto" style={{color:'var(--muted)'}}>{libMark(it.text,toks)}</div>}
+          </div>
+          <div style={{position:'relative',flex:'none'}}>
+            <button className="btn ghost sm" aria-label="More" onClick={()=>{setMenu(menu===it.id?null:it.id);setConfirmDel(null);}}>⋯</button>
+            {menu===it.id&&<div className="card" style={{position:'absolute',right:0,top:'110%',zIndex:30,display:'flex',flexDirection:'column',gap:6,minWidth:150,padding:8}}>
+              <button className="btn ghost sm" onClick={()=>startEdit(it)}>Edit</button>
+              {it.url&&<button className="btn ghost sm" onClick={()=>{setMenu(null);try{navigator.clipboard.writeText(it.url);}catch(_){}}}>Copy link</button>}
+              {confirmDel===it.id?<button className="btn danger sm" onClick={()=>del(it)}>Confirm delete</button>:<button className="btn danger sm" onClick={()=>setConfirmDel(it.id)}>Delete</button>}
+            </div>}
+          </div>
+        </div>; })}
+      {sf.length>0 && <React.Fragment>
+        <div className="section-h">In the songs' files · {sf.length}</div>
+        {sf.map(({f,s})=><div key={s.id+f.id} className="lib-item">
+          <div className="lib-ico" aria-hidden="true">{libIcon({kind:'file',type:f.type||(/\.(mp3|wav|m4a|ogg|webm)$/i.test(f.name||'')?'audio/':/\.(png|jpe?g|webp|gif)$/i.test(f.name||'')?'image/':/\.pdf$/i.test(f.name||'')?'pdf':'')})}</div>
+          <div className="lib-body" onClick={()=>window.open(f.url,'_blank','noopener')}>
+            <div className="lib-title" dir="auto">{libMark(f.name,toks)}</div>
+            <div className="lib-meta"><span style={{textDecoration:'underline',cursor:'pointer'}} onClick={e=>{e.stopPropagation();goSong(s.id);}}>♪ {libMark(s.title,toks)}</span>{s.artist&&<span>🎤 {libMark(s.artist,toks)}</span>}{f.cat&&<span className="lib-tag">{f.cat}</span>}</div>
+          </div>
+        </div>)}
+      </React.Fragment>}
+      {kind==='songfiles'&&!toks.length&&<div className="empty"><div className="sm">Type in the search to find files among all the songs.</div></div>}
+      {kind==='songfiles'&&toks.length>0&&!sf.length&&<div className="empty"><div className="big">Nothing found</div></div>}
+      {form && <div className="modalwrap" onClick={e=>{if(e.target===e.currentTarget&&!busy) closeForm();}}>
+        <div className="modalcard" style={{maxHeight:'90vh',overflowY:'auto'}}>
+          <div className="modaltitle">{form.id?'Edit':'Add to library'}</div>
+          <div className="lib-kinds">{[['link','🔗 Link'],['file','📎 File'],['note','📝 Note']].map(([k,l])=><button key={k} type="button" className={'chip'+(form.kind===k?' on':'')} onClick={()=>set('kind',k)}>{l}</button>)}</div>
+          {form.kind==='link'&&<input className="inp" style={{marginBottom:9}} inputMode="url" value={form.url} onChange={e=>set('url',e.target.value)} placeholder="https://… (YouTube, article, tab, interview)"/>}
+          {form.kind==='file'&&<label className="btn ghost" style={{cursor:'pointer',marginBottom:9}}><input type="file" hidden onChange={e=>{const fl=Array.from(e.target.files||[]);e.target.value='';if(fl[0])set('file',fl[0]);}}/>{form.file?form.file.name:form.name?'Replace: '+form.name:'Choose a file'}</label>}
+          <input className="inp" dir="auto" style={{marginBottom:9}} value={form.title} onChange={e=>set('title',e.target.value)} placeholder={form.kind==='note'?'Title (optional)':'Title (optional, made from the link or file)'}/>
+          <textarea className="inp" dir="auto" rows={form.kind==='note'?6:2} style={{marginBottom:9}} value={form.text} onChange={e=>set('text',e.target.value)} placeholder={form.kind==='note'?'The note':'A few words about it (optional)'}/>
+          <input className="inp" dir="auto" list="lib-artists" style={{marginBottom:9}} value={form.artist} onChange={e=>set('artist',e.target.value)} placeholder="Artist (optional)"/>
+          <datalist id="lib-artists">{artists.map(a=><option key={a} value={a}/>)}</datalist>
+          <input className="inp" dir="auto" style={{marginBottom:9}} value={form.tags} onChange={e=>set('tags',e.target.value)} placeholder="Tags, with commas (e.g. live, interview, bass)"/>
+          <div style={{fontSize:12,color:'var(--muted)',margin:'2px 2px 6px'}}>Songs it is about</div>
+          <div className="lib-songs" style={{marginBottom:12}}>{songs.length===0?<span style={{fontSize:12,color:'var(--muted)'}}>No songs yet</span>:[...songs].sort((a,b)=>(a.title||'').localeCompare(b.title||'')).map(s=>{const on=form.songIds.includes(s.id);
+            return <button key={s.id} type="button" className={'chip'+(on?' on':'')} onClick={()=>{set('songIds',on?form.songIds.filter(x=>x!==s.id):[...form.songIds,s.id]);if(!on&&!form.artist&&s.artist)set('artist',s.artist);}}>{s.title}</button>;})}</div>
+          {err&&<div style={{color:'var(--red,#F2545B)',fontSize:13,marginBottom:8}}>{err}</div>}
+          <div style={{display:'flex',flexDirection:'column',gap:9}}>
+            <button className="btn" disabled={busy} onClick={save}>{busy?'Saving…':'Save'}</button>
+            <button className="btn ghost" disabled={busy} onClick={closeForm}>Cancel</button>
+          </div>
+        </div>
+      </div>}
+    </div>
+  );
+}
 function Album({state,update}){
   const [viewing,setViewing]=useState(null);
   const closeViewing=useCallback(()=>setViewing(null),[]);
@@ -5773,6 +5919,7 @@ const ICONS={
   setlist:'M4 6h12M4 12h12M4 18h8 M19 5v9 M19 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   rehearse:'M5 4h14v16l-7-4-7 4z',
   shows:'M4 3h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M7 18h10 M9 15v3 M15 15v3',
+  library:'M4 4h4v16H4z M10 4h4v16h-4z M15.5 5.2l3.6-1 3.4 15-3.6 1z',
   album:'M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5z M9 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M4 16l4-4 3 3 4-4 5 5',
   setup:'M10 3h4l.5 3 2 1 3-1.5 2 3.5-2.5 2v2l2.5 2-2 3.5-3-1.5-2 1L14 21h-4l-.5-3-2-1-3 1.5-2-3.5 2.5-2v-2L0 9',
   admin:'M4 5h16v11H13l-4 3v-3H4z M8 9h8 M8 12h5',
@@ -6027,7 +6174,7 @@ function Coach({coach,setTab,advance,onExit}){
   ), document.body);
 }
 function TabBar({tab,setTab,canAdmin}){
-  const items=[['stage','Stage'],['setlist','Setlist'],['rehearse','Rehearsals'],...(canAdmin?[['admin','Admin']]:[]),['shows','Shows'],['album','Gallery'],['setup','Setup'],['help','Help']];
+  const items=[['stage','Stage'],['setlist','Setlist'],['rehearse','Rehearsals'],...(canAdmin?[['admin','Admin']]:[]),['shows','Shows'],['library','Library'],['album','Gallery'],['setup','Setup'],['help','Help']];
   const wide=useWide(760);
   const [moreOpen,setMoreOpen]=useState(false);
   useBackHandler(moreOpen,()=>setMoreOpen(false));
