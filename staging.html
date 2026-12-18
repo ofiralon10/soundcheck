@@ -5422,13 +5422,16 @@ function BookImport({state,update,onClose}){
       let pages=[]; for(let p=1;p<=d.numPages;p++){ setProg('Reading page '+p+' / '+d.numPages); const pg=await d.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent(); pages.push(bookLines(tc.items,vp.height)); }
       pages=bookStrip(pages); let scan=false;
       if(outline.length<2&&pages.filter(ls=>ls.length>=2).length<d.numPages*.5){ scan=true; /* a scanned book: read the top of each page (and the first pages whole, for a contents page) with OCR */
-        setProg('Loading the text reader…'); await sfuLoadScriptOnce(BK_OCR); const w=await window.Tesseract.createWorker(/[\u0590-\u05ff]/.test(f.name)?'heb+eng':'eng'); const op=[];
-        const ocr=async(pg,v1,frac)=>{ const sc=1400/v1.width,vp=pg.getViewport({scale:sc}); const c=document.createElement('canvas'); c.width=vp.width|0; c.height=(vp.height*frac)|0; const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:cx,viewport:vp}).promise;
+        setProg('Loading the text reader…'); await sfuLoadScriptOnce(BK_OCR); const lang=/[\u0590-\u05ff]/.test(f.name)?'heb+eng':'eng';
+        const ws=await Promise.all([0,1].map(()=>window.Tesseract.createWorker(lang))); const op=[]; let done=0;
+        const ocr=async(w,pg,v1,frac,width)=>{ const sc=width/v1.width,vp=pg.getViewport({scale:sc}); const c=document.createElement('canvas'); c.width=vp.width|0; c.height=(vp.height*frac)|0; const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:cx,viewport:vp}).promise;
           const {data}=await w.recognize(c); c.width=c.height=0; return (data.lines||[]).map(l=>({text:l.text.replace(/\s+/g,' ').trim(),h:(l.bbox.y1-l.bbox.y0)/sc,y:l.bbox.y0/sc,ph:v1.height,cf:l.confidence}))
             .filter(l=>{ const t=l.text.replace(/\s/g,''),lt=(t.match(/[\p{L}\d]/gu)||[]).length; return l.cf>30&&lt>=2&&lt>=.6*t.length; }); };
-        try{ for(let p=1;p<=d.numPages;p++){ setProg('Reading scanned page '+p+' / '+d.numPages); const pg=await d.getPage(p),v1=pg.getViewport({scale:1});
-            let ls=await ocr(pg,v1,.34); if(p<=Math.min(8,d.numPages)) ls=ls.concat((await ocr(pg,v1,1)).filter(l=>l.y>v1.height*.33)); op.push(ls); }
-        }finally{ try{await w.terminate();}catch(_){} } pages=bookStrip(op); }
+        /* two readers side by side; the top third of each page alone (staves confuse OCR of a whole page), and a whole page only when its top looks like a contents list */
+        const one=async(w,p)=>{ const pg=await d.getPage(p),v1=pg.getViewport({scale:1}); let ls=await ocr(w,pg,v1,.34,1100);
+          if(p<=Math.min(10,d.numPages)&&(ls.some(l=>/contents|index|תוכן|מפתח/i.test(l.text))||ls.filter(l=>/\d{1,3}$/.test(l.text)).length>=2)) ls=ls.filter(l=>l.y<=v1.height*.33).concat((await ocr(w,pg,v1,1,1400)).filter(l=>l.y>v1.height*.33));
+          op[p-1]=ls; done++; setProg('Reading scanned page '+done+' / '+d.numPages); };
+        let next=1; try{ await Promise.all(ws.map(async w=>{ while(next<=d.numPages){ const p=next++; await one(w,p); } })); }finally{ ws.forEach(w=>{try{w.terminate();}catch(_){}}); } pages=bookStrip(op); }
       const st=bookAssignLib(bookDetect(pages,outline,lib,scan),lib,f.name.replace(/\.pdf$/i,'')); setStarts(st); setProg('');
       if(!st.length){ setGrid(true); setMsg('The song titles could not be found in this book. In the pages below, tap the first page of each song: a row appears for it above, where you type its title. Then save.'); }
       setPhase('review');
