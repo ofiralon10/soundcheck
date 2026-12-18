@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.399**.
+  to confirm a deploy landed. Current version: **0.400**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -436,7 +436,18 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
   (`sfuScore` ≥.85, each once), else they become new entries with the heading as title; contents/index pages and a cover named like the
   book start unticked. One file type + artist + album for the whole book. Review rows (tick, title, "add to" entry, start page) + a
   page grid (tap = mark/unmark a start). pdf-lib splits; each PDF is kept on its entry with `book`; re-importing the same book with the
-  same type replaces those files. Scans (no text) are marked by hand.
+  same type replaces those files.
+- **Finding the songs (v0.400)**, in order: ≥2 bookmarks → a **contents page** in the first 10 pages (`bookContents`: ≥3 different
+  "Title …. 12" lines with rising numbers; `bookPlace` finds the printed-page→PDF-page offset where most titles sit at the top of their
+  page, then checks each ±2) → per page: the line above a **credit line** ("Words and Music by…", `bookIsCredit`; a full credit alone
+  marks an untitled start, named from unplaced contents titles), a big heading, or a library title. Text books also add headings the
+  contents list missed. `bookStrip` drops lines repeated on many pages (download-site watermarks, running headers) but never credits.
+  `bookLines` joins small-caps pieces on one baseline. ALL-CAPS titles are title-cased.
+- **Scanned books** (pages with no real text, `scan`): OCR with **Tesseract.js 5.1.1** (`BK_OCR`, lazy CDN, `eng`, `heb+eng` when the
+  file name has Hebrew), **two workers** in parallel. OCR the **top 34% of each page alone** — on a whole page the staves wreck OCR's
+  layout and the title is lost; a page is read whole only when its top looks like a contents list. Lines below 30% confidence or
+  mostly non-letters are dropped; dot leaders that OCR turns into letters are cut from contents titles. ~1.5 s/page on a PC.
+- `bookMeta(fileName)` fills artist / album / file type from names like "Coldplay - Viva La Vida (Piano Songbook)".
 
 ### Gallery tab (formerly "Album")
 - Band photo gallery with thumbnail grid, sorted newest-first.
