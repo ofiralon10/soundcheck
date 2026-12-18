@@ -525,7 +525,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback} = React;
-const VERSION='0.389';
+const VERSION='0.390';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -565,6 +565,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.390':[
+    'School page: a click anywhere on a part in the song map picks it, not only on its name.',
+  ],
   '0.389':[
     'School page: one thick dashed frame now goes around everything chosen (the whole song by default), and the solid frame shows the part playing. No more frames on each part.',
   ],

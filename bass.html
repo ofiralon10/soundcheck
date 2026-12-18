@@ -112,7 +112,7 @@ main{flex:1;min-height:0;padding:8px max(8px,1.6vw)}
 #flyPlan .bricks span{font-size:.62rem;overflow:hidden}
 
 /* the parts tab: one box per pattern (its name and bars), inside a box per section */
-#plan .sec.box{border:1.5px solid var(--line);border-radius:10px;padding:6px 10px 10px;background:var(--bg);gap:6px}
+#plan .sec.box{cursor:pointer;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px 10px;background:var(--bg);gap:6px}
 #plan .box .blocks{gap:6px}
 .blk.pat{margin:0;padding:5px 9px;min-width:max-content;min-height:var(--bh);background:var(--c);color:var(--o);border-radius:6px;justify-content:center;gap:0}
 .pat .rg{font:600 .8rem var(--f-mono);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1081,7 +1081,7 @@ function buildPlan(id,onPick){const box=$("#"+id);box.textContent="";const big=i
   const block=t=>{if(big){const btn=el("button",{class:"blk pat",style:`--u:${units(t.a,t.b)};--c:${colorOf(t.mod)};--o:${onOf(t.mod)}`,title:`${fullName(t)}, bars ${t.a}–${t.b}`,onclick:()=>onPick(t)},el("span",{class:"nm"},t.nm));(t.els??={})[id]={btn,br:btn};return btn;}
     const br=el("div",{class:"bricks"});for(let b=t.a;b<=t.b;b++)br.append(el("span",{style:`--u:${lenOf(b)}`},String(b)));
     const btn=el("button",{class:"blk",style:`--u:${units(t.a,t.b)};--c:${colorOf(t.mod)};--o:${onOf(t.mod)}`,title:`${fullName(t)}, bars ${t.a}–${t.b}`,onclick:()=>onPick(t)},el("span",{class:"nm"},t.nm),br);(t.els??={})[id]={btn,br};return btn;};
-  const sec=n=>{const bl=TL.filter(t=>t.sec===n);const box2=el("div",{class:big?"sec box":"sec",style:`--u:${units(bl[0].a,bl[bl.length-1].b)};--sc:${secColor(n)};--so:${secColor(n,"o")}`},big?el("button",{class:"sl secbtn",title:`All of ${n}, bars ${bl[0].a}–${bl[bl.length-1].b}`,onclick:()=>mapPick({kind:"sec",sec:n})},el("span",{class:"sn"},n)):el("div",{class:"sl"},n),el("div",{class:"blocks"},bl.map(block)));if(big)SECBOX[n]=box2;return box2;};
+  const sec=n=>{const bl=TL.filter(t=>t.sec===n);const box2=el("div",{class:big?"sec box":"sec",onclick:big?e=>{if(!e.target.closest("button"))mapPick({kind:"sec",sec:n});}:null,style:`--u:${units(bl[0].a,bl[bl.length-1].b)};--sc:${secColor(n)};--so:${secColor(n,"o")}`},big?el("button",{class:"sl secbtn",title:`All of ${n}, bars ${bl[0].a}–${bl[bl.length-1].b}`,onclick:()=>mapPick({kind:"sec",sec:n})},el("span",{class:"sn"},n)):el("div",{class:"sl"},n),el("div",{class:"blocks"},bl.map(block)));if(big)SECBOX[n]=box2;return box2;};
   /* rows of the plan; with padRows each row is padded to the longest so a bar is the same width everywhere */
   const secU=n=>{const bl=TL.filter(t=>t.sec===n);return units(bl[0].a,bl[bl.length-1].b);},most=Math.max(...ROWS.map(r=>r.reduce((a,n)=>a+secU(n),0)));
   box.append(...ROWS.map((r,i)=>{const pad=D.padRows?most-r.reduce((a,n)=>a+secU(n),0):0;return el("div",{class:i===0&&D.introRow?"introrow":"lap"},r.map(sec),pad>0?el("div",{class:"sec pad",style:`--u:${pad}`,"aria-hidden":"true"}):null);}));}
