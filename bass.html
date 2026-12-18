@@ -132,7 +132,7 @@ main{flex:1;min-height:0;padding:8px max(8px,1.6vw)}
 /* the control stripe: one line at every width. .pick = a short label over a real menu */
 .pick{position:relative;flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:50px;min-height:40px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);line-height:1.15}.pick[hidden]{display:none}
 .pick b{font:600 .95rem var(--f-mono);white-space:nowrap}.pick small{font-size:.66rem;color:var(--muted)}.pick select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px}.pick.loop{font:inherit;line-height:1.15;color:var(--ink);cursor:pointer;gap:1px}.pick.loop svg{width:18px;height:18px;fill:currentColor;pointer-events:none}.pick.loop small{pointer-events:none}.pick.loop[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pick.loop[aria-pressed=true] small{color:inherit}.pick:focus-within{outline:2px solid var(--accent);outline-offset:1px}
-.prow .seg{flex-wrap:nowrap;flex:none}.plays button{width:46px;padding:0;display:inline-flex;align-items:center;justify-content:center}.plays svg{width:24px;height:24px;fill:currentColor;pointer-events:none}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}.prow #ppPlay{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:#1B8A4B;color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgb(0 0 0 / .25)}#ppPlay:active{transform:scale(.95)}#ppPlay svg{width:26px;height:26px;fill:currentColor;pointer-events:none}#ppPlay[aria-pressed=true]{background:#146B3A}.selctl{flex:none;display:inline-flex;gap:4px}.selctl .btn{min-height:40px;padding:4px 10px}#selBtn,#selAll{background:#CDEBFA;border-color:#8CCBEE;color:#0B3954}#selBtn[aria-pressed=true]{background:#3D9BD1;border-color:#3D9BD1;color:#fff}#selAll:disabled{opacity:.4}#plan .outr{opacity:.3}#plan .inr{outline:4px dashed var(--ink,#000);outline-offset:1px}#plan .inr.sel{outline-offset:4px}
+.prow .seg{flex-wrap:nowrap;flex:none}.plays button{width:46px;padding:0;display:inline-flex;align-items:center;justify-content:center}.plays svg{width:24px;height:24px;fill:currentColor;pointer-events:none}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}.prow #ppPlay{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:#1B8A4B;color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgb(0 0 0 / .25)}#ppPlay:active{transform:scale(.95)}#ppPlay svg{width:26px;height:26px;fill:currentColor;pointer-events:none}#ppPlay[aria-pressed=true]{background:#146B3A}.selctl{flex:none;display:inline-flex;gap:4px}.selctl .btn{min-height:40px;padding:4px 10px}#selBtn,#selAll{background:#CDEBFA;border-color:#8CCBEE;color:#0B3954}#selBtn[aria-pressed=true]{background:#3D9BD1;border-color:#3D9BD1;color:#fff}#selAll:disabled{opacity:.4}#plan .outr{opacity:.3}#plan{position:relative}svg.selfr{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:3}svg.selfr path{fill:none;stroke:var(--ink,#000);stroke-width:4;stroke-dasharray:10 6;stroke-linejoin:round}
 .bassmix{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .bassmix .seg button{padding:4px 9px;min-height:40px;font-size:.88rem}
 @container (max-width:760px){body:not(.live) #pdBars,.bassmix .small{display:none}}
@@ -150,7 +150,7 @@ input.hlsw:checked{background:#E8B800}input.hlsw:checked::after{left:16px}
 #parts.beside{flex-direction:row}#parts.beside>#plan{flex:0 0 calc(var(--split)*1% - 6px)}#parts.top>#plan,#parts.tall>#plan{flex:0 0 calc(var(--split)*1%)}/* --split: the map's share of the tab, set in the menu */
 .psplit{display:none}#parts.fit>.psplit{display:block;flex:none;position:relative;touch-action:none;z-index:2;height:16px;margin:-10px 0;cursor:row-resize}#parts.beside>.psplit{height:auto;width:16px;margin:0 -10px;cursor:col-resize}
 .psplit::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:4px;border-radius:2px;background:var(--line);transform:translate(-50%,-50%);transition:background .15s}#parts.beside>.psplit::after{width:4px;height:44px}.psplit:hover::after,.psplit.drag::after{background:var(--muted)}body.live .psplit{display:none!important}
-#parts.fit>#plan{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;padding:1px}#parts.fit>.pdet{min-height:0}
+#parts.fit>#plan{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;padding:6px}#parts.fit>.pdet{min-height:0}
 #parts.fit>#plan .lap{flex:1 1 0;min-height:25px;max-height:78px;flex-direction:row;gap:6px}
 #parts.fit>#plan .sec.box{flex:var(--u) 1 auto;padding:2px 6px 4px;gap:2px}#parts.fit>#plan .sl{flex:none;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-size:.8rem}
 #parts.fit>#plan .blocks{flex:1 1 auto;min-height:0;flex-direction:row;gap:4px}#parts.fit>#plan .blk.pat{flex:var(--u) 1 auto;min-width:0;min-height:0;padding:1px 7px;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px}
@@ -1117,9 +1117,9 @@ function setSplit(v){arrangePlan();if(!SHAPE)return;if(v==null)delete SPLIT[SHAP
   h.addEventListener("dblclick",()=>setSplit(null));}
 function arrangePlan(){const W=document.body.clientWidth,H=document.body.clientHeight,P=$("#parts"),box=$("#plan"),mode=W<560?"":W/H>=1.6?"beside":W>=H?"top":"tall";
   SHAPE=mode;if(mode)P.style.setProperty("--split",splitOf(mode));
-  const key=[W,H,mode,splitOf(mode),box.clientWidth>0,VOC].join();if(key===ARRKEY)return;ARRKEY=key;
+  const key=[W,H,mode,splitOf(mode),box.clientWidth>0,VOC].join();if(key===ARRKEY){requestAnimationFrame(()=>drawSel());return;}ARRKEY=key;
   /* every name in full when there is room for all of them, else the mini map */
-  if(!layPlan(mode,H,false))layPlan(mode,H,true);}
+  if(!layPlan(mode,H,false))layPlan(mode,H,true);requestAnimationFrame(()=>drawSel());}
 function layPlan(mode,H,mini){const P=$("#parts"),box=$("#plan"),secs=ROWS.flat(),space=(H-$("header").offsetHeight-40)*(mode==="beside"?1:splitOf(mode)/100),low=mini?24:34;
   const max=Math.max(1,Math.floor((space+4)/low));let rows=mode==="beside"?secs.map(s=>[s]):ROWS;
   if(mode&&rows.length>max&&(mini||mode!=="beside")){
@@ -1253,12 +1253,25 @@ async function makeMix(stems){const lead=stems.find(s=>s.cat!=="bass")||stems[0]
 /* the selection: a run of parts or patterns, side by side, that the play button plays (null = the whole song). Select, tap the first and the last, Select again to lock */
 let SELR=(()=>{const v=lsGet("selr",null);return v&&TL.some(t=>t.a===v.a)&&TL.some(t=>t.b===v.b)&&v.a<=v.b?v:null;})(),PICK=false,ANCHOR=null;
 const selRange=()=>SELR||{a:TL[0].a,b:LAST_BAR},partOf=sel=>{const ts=sel.kind==="pat"&&!VOC?[sel.t]:TL.filter(t=>t.sec===(sel.kind==="pat"?sel.t.sec:sel.sec));return{a:ts[0].a,b:ts[ts.length-1].b};};
-function markRange(){const r=selRange(),out=(a,b)=>!!SELR&&(b<r.a||a>r.b);/* the thick dashed frame: around a whole part when all of it is chosen, else around each chosen pattern (the whole song: every part) */
-  const inr=(a,b)=>a>=r.a&&b<=r.b,full=t=>{const q=SECS.find(q=>q.sec===t.sec);return q&&inr(q.a,q.b);};
-  for(const t of TL){t.els.plan.btn.classList.toggle("outr",!VOC&&out(t.a,t.b));t.els.plan.btn.classList.toggle("inr",!VOC&&inr(t.a,t.b)&&!full(t));}
-  for(const q of SECS){const bx=SECBOX[q.sec];if(!bx)continue;bx.classList.toggle("outr",VOC&&out(q.a,q.b));bx.classList.toggle("inr",inr(q.a,q.b));const sb=bx.querySelector(".secbtn");if(sb)sb.classList.toggle("outr",!VOC&&out(q.a,q.b));}
+function markRange(){const r=selRange(),out=(a,b)=>!!SELR&&(b<r.a||a>r.b);
+  for(const t of TL)t.els.plan.btn.classList.toggle("outr",!VOC&&out(t.a,t.b));
+  for(const q of SECS){const bx=SECBOX[q.sec];if(!bx)continue;bx.classList.toggle("outr",VOC&&out(q.a,q.b));const sb=bx.querySelector(".secbtn");if(sb)sb.classList.toggle("outr",!VOC&&out(q.a,q.b));}
+  drawSel();
   $("#plan").classList.toggle("picking",PICK);const b=$("#selBtn");b.setAttribute("aria-pressed",String(PICK));b.textContent=PICK?"Lock":"Select";$("#selAll").disabled=!SELR&&!PICK;
   $("#selCtl").title=SELR?`Plays bars ${SELR.a}–${SELR.b}`:"Plays the whole song";}
+/* ONE thick dashed frame around everything chosen (rows of the map joined into one outline); the solid frame stays on the current part */
+function drawSel(){const P=$("#plan");if(!P||!P.clientWidth)return;let g=P.querySelector(":scope>svg.selfr");
+  if(!g){g=document.createElementNS("http://www.w3.org/2000/svg","svg");g.setAttribute("class","selfr");g.setAttribute("aria-hidden","true");}if(g.parentNode!==P)P.appendChild(g);
+  const r=selRange(),inr=(a,b)=>a>=r.a&&b<=r.b,els=[];
+  for(const q of SECS){const bx=SECBOX[q.sec];if(!bx)continue;if(VOC){if(!(q.b<r.a||q.a>r.b))els.push(bx);}else if(inr(q.a,q.b))els.push(bx);else for(const t of TL)if(t.sec===q.sec&&inr(t.a,t.b))els.push(t.els.plan.btn);}
+  const o=P.getBoundingClientRect(),sx=P.scrollLeft-o.left-P.clientLeft,sy=P.scrollTop-o.top-P.clientTop,rows=[];
+  for(const q of els.map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>({l:b.left+sx,r:b.right+sx,t:b.top+sy,b:b.bottom+sy})).sort((a,b)=>a.t-b.t||a.l-b.l)){
+    const c=(q.t+q.b)/2,w=rows.find(w=>c>w.t&&c<w.b);if(w){w.l=Math.min(w.l,q.l);w.r=Math.max(w.r,q.r);w.t=Math.min(w.t,q.t);w.b=Math.max(w.b,q.b);}else rows.push({...q});}
+  rows.sort((a,b)=>a.t-b.t);for(const w of rows){w.l-=3;w.r+=3;w.t-=3;w.b+=3;}
+  const groups=[];for(const w of rows){const G=groups[groups.length-1],L=G&&G[G.length-1];if(L&&w.l<L.r-8&&w.r>L.l+8)G.push(w);else groups.push([w]);}
+  g.innerHTML=groups.map(G=>{const n=G.length-1,m=i=>(G[i].b+G[i+1].t)/2,top=i=>i?m(i-1):G[0].t,bot=i=>i<n?m(i):G[n].b,pts=[];
+    for(let i=0;i<=n;i++)pts.push([G[i].r,top(i)],[G[i].r,bot(i)]);for(let i=n;i>=0;i--)pts.push([G[i].l,bot(i)],[G[i].l,top(i)]);
+    return `<path d="M${pts.map(p=>p.map(v=>v.toFixed(1)).join(" ")).join("L")}Z"/>`;}).join("");}
 function setRange(v){SELR=v&&(v.a!==TL[0].a||v.b!==LAST_BAR)?v:null;lsSet("selr",SELR);markRange();Player.sync();}
 function mapPick(sel){if(!PICK){selPart(sel);Player.cueAt(START[partOf(sel).a]);return;}
   const p=partOf(sel);ANCHOR=ANCHOR?{a:Math.min(ANCHOR.a,p.a),b:Math.max(ANCHOR.b,p.b)}:p;Player.stop();setRange(ANCHOR);}
