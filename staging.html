@@ -538,7 +538,7 @@
 </script>
 <script type="text/babel">
 const {useState,useEffect,useRef,useCallback,useMemo} = React;
-const VERSION='0.402';
+const VERSION='0.403';
 
 /* Tablet framing: on a desktop (mouse + wide screen) the app AUTOMATICALLY
    renders inside a 4:3 landscape tablet frame (1440x1080) so PC testing
@@ -578,6 +578,9 @@ function scScrollToEl(el,offPx){
   rt.scrollTo({top:y,behavior:'smooth'});
 }
 const CHANGELOG={
+  '0.403':[
+    'Music book: the Save and Cancel buttons stay at the bottom of the screen while you scroll the list of songs.',
+  ],
   '0.402':[
     'Library songs are now stored one by one instead of inside the band\'s main record, so the library can grow large without slowing down every save. Existing entries move over by themselves the first time the Library is opened.',
   ],
@@ -5541,8 +5544,8 @@ function BookImport({lib,update,onClose}){
           </div>
           <button className="btn ghost sm" aria-label="Remove this song start" onClick={()=>toggle(r.page)}>✕</button>
         </div>)}
-        <div style={{display:'flex',flexDirection:'column',gap:9,marginTop:10}}>
-          <button className="btn" disabled={!chosen.length} onClick={save}>Save {chosen.length} song PDF{chosen.length===1?'':'s'} to the Library</button>
+        <div style={{position:'sticky',bottom:0,zIndex:2,display:'flex',gap:9,margin:'10px -18px 0',padding:'10px 18px',background:'var(--surface)',borderTop:'1px solid var(--line-2)',boxShadow:'0 -8px 16px rgba(0,0,0,.35)'}}>
+          <button className="btn" style={{flex:1}} disabled={!chosen.length} onClick={save}>Save {chosen.length} song PDF{chosen.length===1?'':'s'} to the Library</button>
           <button className="btn ghost" onClick={onClose}>Cancel</button>
         </div>
       </React.Fragment>}
