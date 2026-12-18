@@ -132,7 +132,7 @@ main{flex:1;min-height:0;padding:8px max(8px,1.6vw)}
 /* the control stripe: one line at every width. .pick = a short label over a real menu */
 .pick{position:relative;flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:50px;min-height:40px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);line-height:1.15}.pick[hidden]{display:none}
 .pick b{font:600 .95rem var(--f-mono);white-space:nowrap}.pick small{font-size:.66rem;color:var(--muted)}.pick select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px}.pick.loop{font:inherit;line-height:1.15;color:var(--ink);cursor:pointer;gap:1px}.pick.loop svg{width:18px;height:18px;fill:currentColor;pointer-events:none}.pick.loop small{pointer-events:none}.pick.loop[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pick.loop[aria-pressed=true] small{color:inherit}.pick:focus-within{outline:2px solid var(--accent);outline-offset:1px}
-.prow .seg{flex-wrap:nowrap;flex:none}.plays button{width:46px;padding:0;display:inline-flex;align-items:center;justify-content:center}.plays svg{width:24px;height:24px;fill:currentColor;pointer-events:none}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}.prow #ppPlay{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:#1B8A4B;color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgb(0 0 0 / .25)}#ppPlay:active{transform:scale(.95)}#ppPlay svg{width:26px;height:26px;fill:currentColor;pointer-events:none}#ppPlay[aria-pressed=true]{background:#146B3A}.selctl{flex:none;display:inline-flex;gap:4px}.selctl .btn{min-height:40px;padding:4px 10px}#selBtn,#selAll{background:#CDEBFA;border-color:#8CCBEE;color:#0B3954}#selBtn[aria-pressed=true]{background:#3D9BD1;border-color:#3D9BD1;color:#fff}#selAll:disabled{opacity:.4}#plan .outr{opacity:.3}#plan{position:relative}svg.selfr{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:3}svg.selfr path{fill:none;stroke:var(--ink,#000);stroke-width:4;stroke-dasharray:10 6;stroke-linejoin:round}
+.prow .seg{flex-wrap:nowrap;flex:none}.plays button{width:46px;padding:0;display:inline-flex;align-items:center;justify-content:center}.plays svg{width:24px;height:24px;fill:currentColor;pointer-events:none}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}.prow #ppPlay{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:#1B8A4B;color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgb(0 0 0 / .25)}#ppPlay:active{transform:scale(.95)}#ppPlay svg{width:26px;height:26px;fill:currentColor;pointer-events:none}#ppPlay[aria-pressed=true]{background:#146B3A}.selctl{flex:none;display:inline-flex;gap:4px}.selctl .btn{min-height:40px;padding:4px 10px}#selBtn,#selAll{background:#CDEBFA;border-color:#8CCBEE;color:#0B3954}#selBtn[aria-pressed=true]{background:#3D9BD1;border-color:#3D9BD1;color:#fff}#selAll:disabled{opacity:.4}@keyframes asy{50%{opacity:.25}}#pdSync.auto small{color:#C62828;font-weight:700}#pdSync.auto small::after{content:"";display:inline-block;width:7px;height:7px;margin-left:3px;border-radius:50%;background:#E53935;vertical-align:middle;animation:asy 1s infinite}#plan .outr{opacity:.3}#plan{position:relative}svg.selfr{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:3}svg.selfr path{fill:none;stroke:var(--ink,#000);stroke-width:4;stroke-dasharray:10 6;stroke-linejoin:round}
 .bassmix{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .bassmix .seg button{padding:4px 9px;min-height:40px;font-size:.88rem}
 @container (max-width:760px){body:not(.live) #pdBars,.bassmix .small{display:none}}
@@ -1251,13 +1251,21 @@ async function makeMix(stems){const lead=stems.find(s=>s.cat!=="bass")||stems[0]
       await Promise.all(ch.map(c=>c.a.play()));}finally{if(my===hold)going=false;}}
   const drift=()=>{if(!want||going||M.a.paused)return;const t=M.a.currentTime;for(const c of ch)if(c!==M&&!c.a.ended&&Math.abs(c.a.currentTime-t)>.06)c.a.currentTime=t;};
   for(const c of ch)c.a.addEventListener("waiting",()=>{if(want&&!going)go(M.a.currentTime);});/* one stem ran out of data: wait for it, all together */
-  return{get currentTime(){return M.a.currentTime;},set currentTime(t){if(want)go(t);else for(const c of ch)c.a.currentTime=t;},
+  return{tap:out,get currentTime(){return M.a.currentTime;},set currentTime(t){if(want)go(t);else for(const c of ch)c.a.currentTime=t;},
     get paused(){return!want;},get ended(){return M.a.ended;},levels,
     /* silence (v) or sound again, dt seconds from now */
     hush(v,dt=0){clearTimeout(hushT);if(out){const t=ctx.currentTime+Math.max(0,dt);out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setTargetAtTime(v?0:.85,t,.006);}
       else{const f=()=>{for(const c of ch)c.a.muted=v;};if(dt>.02)hushT=setTimeout(f,dt*1000);else f();}},
     async play(){want=true;clearInterval(iv);iv=setInterval(drift,500);await go(M.a.currentTime);},
     pause(){want=false;hold++;going=false;clearInterval(iv);for(const c of ch)c.a.pause();}};}
+/* auto-sync: how late the mic hears what the page sends out. R = the sent sound, M = the mic, both as loudness of the sharp part of the sound per small step;
+   the step shift (0..maxL) where their attacks line up best, or null when it isn't clear (no music, the mic can't hear it, or two shifts fit almost as well) */
+function syncLag(R,M,maxL){const N=R.length,att=x=>{const o=new Float64Array(N);for(let i=1;i<N;i++)o[i]=Math.max(0,x[i]-x[i-1]);let m=0;for(let i=0;i<N;i++)m+=o[i];m/=N;let q=0;for(let i=0;i<N;i++){o[i]-=m;q+=o[i]*o[i];}return q>1e-14?o:null;};
+  const r=att(R),m=att(M);if(!r||!m)return null;const c=new Float64Array(maxL+1);
+  for(let l=0;l<=maxL;l++){let s=0,a=0,b=0;for(let i=0;i+l<N;i++){s+=r[i]*m[i+l];a+=r[i]*r[i];b+=m[i+l]*m[i+l];}c[l]=s/Math.sqrt(a*b||1);}
+  let best=0;for(let l=1;l<=maxL;l++)if(c[l]>c[best])best=l;let sec=-1;for(let l=0;l<=maxL;l++)if(Math.abs(l-best)>3&&c[l]>sec)sec=c[l];
+  if(c[best]<.2||c[best]-sec<.03)return null;let f=best;if(best>0&&best<maxL){const y0=c[best-1],y1=c[best],y2=c[best+1],d=y0-2*y1+y2;if(d<0)f=best+.5*(y0-y2)/d;}
+  return{lag:f,conf:c[best]};}
 /* the selection: a run of parts or patterns, side by side, that the play button plays (null = the whole song). Select, tap the first and the last, Select again to lock */
 let SELR=(()=>{const v=lsGet("selr",null);return v&&TL.some(t=>t.a===v.a)&&TL.some(t=>t.b===v.b)&&v.a<=v.b?v:null;})(),PICK=false,ANCHOR=null;
 const selRange=()=>SELR||{a:TL[0].a,b:LAST_BAR},partOf=sel=>{const ts=sel.kind==="pat"&&!VOC?[sel.t]:TL.filter(t=>t.sec===(sel.kind==="pat"?sel.t.sec:sel.sec));return{a:ts[0].a,b:ts[ts.length-1].b};};
@@ -1291,15 +1299,42 @@ const Player=(()=>{const A0=typeof AUDIO==="object"?AUDIO:null,A=A0&&(STEMS||A0.
   const B=A&&A.beats,tOf=u=>{const j=u/4,i=Math.max(0,Math.min(B.length-2,Math.floor(j)));return B[i]+(j-i)*(B[i+1]-B[i]);},
     uOf=t=>{let lo=0,hi=B.length-1;if(t<=B[0])return(t-B[0])/(B[1]-B[0])*4;if(t>=B[hi])return hi*4;while(hi-lo>1){const m=(lo+hi)>>1;if(B[m]<=t)lo=m;else hi=m;}return(lo+(t-B[lo])/(B[hi]-B[lo]))*4;};
   /* sync: + moves the marker later (it waits for the recording), − earlier; kept per song */
+  const autoOn=()=>{try{return localStorage.getItem("bs_autosync")!=="off";}catch{return true;}};
   let SY=lsGet("sync",0);const syTx=v=>(v>0?"+":v<0?"−":"")+Math.abs(v),syShow=()=>{const l=[];for(let v=-200;v<=200;v+=50)l.push(v);if(!l.includes(SY)){l.push(SY);l.sort((a,b)=>a-b);}/* a bigger one set earlier stays */
-    $("#sySel").replaceChildren(...l.map(v=>el("option",{value:v},syTx(v)+" ms")));$("#sySel").value=String(SY);$("#syVal").textContent=syTx(SY);};
-  if(A){$("#pdSync").hidden=false;syShow();$("#sySel").addEventListener("change",e=>{SY=+e.target.value;lsSet("sync",SY);syShow();if(!on&&lastU!=null&&au)partsHead(lastU);});}
+    const ao=autoOn();$("#sySel").replaceChildren(...l.map(v=>el("option",{value:v},syTx(v)+" ms")),el("option",{value:"aon"},"Auto with the mic: on"+(ao?" ✓":"")),el("option",{value:"aoff"},"Auto with the mic: off"+(ao?"":" ✓")));
+    $("#sySel").value=String(SY);$("#syVal").textContent=syTx(SY);};
+  if(A){$("#pdSync").hidden=false;syShow();$("#sySel").addEventListener("change",e=>{const v=e.target.value;
+    if(v==="aon"||v==="aoff"){try{localStorage.setItem("bs_autosync",v==="aon"?"on":"off");}catch{}syShow();
+      if(v==="aoff")Auto.end();else{Auto.reset();try{navigator.mediaDevices.getUserMedia({audio:true}).then(m=>{m.getTracks().forEach(t=>t.stop());if(on)Auto.begin();}).catch(()=>{});}catch{}}return;}
+    SY=+v;lsSet("sync",SY);syShow();if(!on&&lastU!=null&&au)partsHead(lastU);});}
   /* the level of the own part, when the stems include it */
   function showLevel(){const g=$("#pdBass"),n=VOC?"Vocals":PNO?"Keys":DRUM?"Drums":"Bass";g.hidden=!(A&&STEMS&&STEMS.some(s=>s.cat===myStem()));g.title=`How loud the ${n.toLowerCase()} stem is in the mix`;g.querySelector(".small").textContent=n;g.querySelector(".seg").setAttribute("aria-label",n+" level");
     g.querySelectorAll("button").forEach(b=>{const solo=b.dataset.b==="S";const t=solo?`Solo: only the ${n.toLowerCase()}`:b.dataset.b==="0"?`Mute the ${n.toLowerCase()}`:`${n} level × ${b.dataset.b/100}`;b.setAttribute("aria-label",t);b.title=t;b.setAttribute("aria-pressed",String(b.dataset.b===String(myLevel())));});if(au&&au.levels)au.levels();}
   $("#pdBass").addEventListener("click",e=>{const b=e.target.closest("button[data-b]");if(!b)return;const v=b.dataset.b==="S"?"S":+b.dataset.b;if(VOC)lsSet("vox",VOX=v);else lsSet("bass",BASS=v);showLevel();});
   const barAt=u=>{let b=TL[0].a;while(b<LAST_BAR&&START[b+1]<=u)b++;return b;};
   let mode=null,on=false,resume=null,R=null,au=null,raf=0,busy=false,lastU=null,tok=0,cue=null,again=null,LOOP=false,CI=null,lat=.06;/* cue: a spot tapped while nothing plays */
+  /* auto-sync: when playing starts and the mic is already allowed, listen to the speakers, find how late the sound is heard and set Sync to it. The mic goes off
+     as soon as three readings agree (or after 30 s, or when playing stops). Not with earphones on a phone or tablet: the mic can't hear them */
+  const Auto=(()=>{let run=null,done=false;
+    const show=v=>{const p=$("#pdSync");p.classList.toggle("auto",v);p.querySelector("small").textContent=v?"Auto":"Sync";
+      p.title=v?"Auto-syncing: the mic listens to the music to line the marker up with what you hear. It turns off by itself":"If the marker reaches the beat before or after you hear it, change it here";};
+    async function micOK(){if(!autoOn()||!navigator.mediaDevices)return false;try{return(await navigator.permissions.query({name:"microphone"})).state==="granted";}catch{try{return localStorage.getItem("bs_autosync")==="on";}catch{return false;}}}
+    function end(){if(!run)return;const r=run;run=null;clearTimeout(r.to);try{r.sp.onaudioprocess=null;r.sp.disconnect();r.ms.disconnect();r.ref.disconnect(r.mg);r.mg.disconnect();}catch{}r.st.getTracks().forEach(t=>t.stop());show(false);}
+    async function begin(){if(run||done||LIVE||!A||!au||OUTK)return;const my=tok;if(!(await micOK())||run||my!==tok||!on)return;
+      const ctx=mixCtx();if(!ctx)return;let ref=au.tap||null;if(!ref&&au.captureStream&&!/firefox/i.test(navigator.userAgent)){try{ref=ctx.createMediaStreamSource(au.captureStream());}catch{}}if(!ref)return;
+      let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}catch{return;}
+      if(run||my!==tok||!on){st.getTracks().forEach(t=>t.stop());return;}
+      const ms=ctx.createMediaStreamSource(st),mg=ctx.createChannelMerger(2),sp=ctx.createScriptProcessor(2048,2,1),z=ctx.createGain();z.gain.value=0;
+      ref.connect(mg,0,0);ms.connect(mg,0,1);mg.connect(sp);sp.connect(z).connect(ctx.destination);
+      const tr=st.getAudioTracks()[0],se=tr&&tr.getSettings?tr.getSettings():{},inL=typeof se.latency==="number"&&se.latency>0&&se.latency<.2?se.latency:TOUCH?.025:.01;
+      const H=256,sr=ctx.sampleRate,W=Math.round(4*sr/H),every=Math.max(1,Math.round(2*sr/2048)),R=[],M=[],est=[];let pr=0,pm=0,er=0,em=0,k=0,n=0;
+      sp.onaudioprocess=e=>{const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.getChannelData(1);
+        for(let i=0;i<a.length;i++){const da=a[i]-pr,db=b[i]-pm;pr=a[i];pm=b[i];er+=da*da;em+=db*db;if(++k===H){R.push(Math.sqrt(er/H));M.push(Math.sqrt(em/H));er=em=k=0;}}
+        if(R.length>W){R.splice(0,R.length-W);M.splice(0,M.length-W);}
+        if(++n%every||R.length<W)return;const x=syncLag(R,M,Math.ceil(.7*sr/H));if(!x)return;est.push(x.lag*H/sr);
+        if(est.length>=3){const l3=est.slice(-3).sort((p,q)=>p-q);if(l3[2]-l3[0]<=.02){SY=Math.max(-100,Math.min(600,Math.round((l3[1]-inL)*100)*10));lsSet("sync",SY);syShow();done=true;end();}}};
+      run={st,ms,mg,sp,ref,to:setTimeout(end,30000)};show(true);}
+    return{begin,end,reset(){done=false;}};})();
   function sync(){for(const[k,b]of Object.entries(btns)){const h=on&&k===mode;if(b._h!==h){b._h=h;b.innerHTML=h?PAUSE:LBL[k];}b.setAttribute("aria-label",h?"Pause":LOOP?"Play the selection in a loop":"Play the selection");b.setAttribute("aria-pressed",String(h));b.title=(LOOP?TIP[k]+", again and again":TIP[k])+". Double-tap or hold: from the start of the selection";}
     $("#pdLoop").setAttribute("aria-pressed",String(LOOP));}
   /* Loop: the chosen part or pattern again and again, with 4 ticks before each round */
@@ -1322,8 +1357,8 @@ const Player=(()=>{const A0=typeof AUDIO==="object"?AUDIO:null,A=A0&&(STEMS||A0.
     if(PSEL&&u>=R.start&&(u>=START[PSEL.b+1]||u<START[PSEL.a])){const t=blkAt(barAt(u));if(t)selPart(PSEL.kind==="pat"?{kind:"pat",t}:{kind:"sec",sec:t.sec},true);}
     partsHead(Math.max(u,R.start),R.end);}
   const inView=()=>{const b=$("#pdStaff").getBoundingClientRect();if(b.top<0||b.bottom>innerHeight)$("#pdStaff").scrollIntoView({block:"nearest",behavior:"smooth"});};
-  function stop(){tok++;const was=on;on=false;resume=null;mode=null;cue=null;CI=null;if(au){au.pause();au.hush(false);}if(A)Wake.off();cancelAnimationFrame(raf);if(was&&!A)Snd.stop();partsHead(null);sync();}
-  function pause(){if(!on)return;tok++;on=false;if(CI){cue=CI.u;resume=null;CI=null;}else resume=lastU;if(au){au.pause();au.hush(false);}if(A)Wake.off();if(!A)Snd.stop();cancelAnimationFrame(raf);sync();}
+  function stop(){Auto.end();tok++;const was=on;on=false;resume=null;mode=null;cue=null;CI=null;if(au){au.pause();au.hush(false);}if(A)Wake.off();cancelAnimationFrame(raf);if(was&&!A)Snd.stop();partsHead(null);sync();}
+  function pause(){if(!on)return;Auto.end();tok++;on=false;if(CI){cue=CI.u;resume=null;CI=null;}else resume=lastU;if(au){au.pause();au.hush(false);}if(A)Wake.off();if(!A)Snd.stop();cancelAnimationFrame(raf);sync();}
   const rangeFor=()=>selRange();
   async function start(m,from,count){if(!PSEL)return;
     const r=rangeFor(m);if(from==null){const t=blkAt(r.a);if(t&&(r.a<PSEL.a||r.a>PSEL.b))selPart(PSEL.kind==="pat"?{kind:"pat",t}:{kind:"sec",sec:t.sec},true);}/* show where the selection starts */
@@ -1331,7 +1366,7 @@ const Player=(()=>{const A0=typeof AUDIO==="object"?AUDIO:null,A=A0&&(STEMS||A0.
     if(A){if(!au){{const b=btns[m];b._h=null;b.innerHTML=WAIT;b.setAttribute("aria-label","Loading");}au=STEMS?await makeMix(STEMS):await loadRec(A.src);}
        if(my!==tok)return;
       CI=null;if(count){if(!au.ok){au.hush(true);await au.play();au.pause();if(my!==tok)return;}on=true;countIn(from??R.start);}/* the first play belongs to the press itself, or a phone may refuse it */
-      else{au.hush(false);au.currentTime=Math.max(0,tOf(from??R.start)+SY/1000);await au.play();if(my!==tok){au.pause();return;}on=true;}au.ok=true;sync();Wake.on();inView();
+      else{au.hush(false);au.currentTime=Math.max(0,tOf(from??R.start)+SY/1000);await au.play();if(my!==tok){au.pause();return;}on=true;}au.ok=true;sync();Wake.on();inView();Auto.begin();
       const fr=()=>{if(my!==tok)return;if(CI){counting();raf=requestAnimationFrame(fr);return;}if(au.paused)return;if(au.ended){if(LOOP){round();raf=requestAnimationFrame(fr);}else stop();return;}at(uOf(au.currentTime-SY/1000));raf=requestAnimationFrame(fr);};raf=requestAnimationFrame(fr);}
     else{const strs=[];for(let bar=r.a;bar<=r.b;bar++)strs.push(lvBar(blkAt(bar),PLVL,bar));
       inView();Snd.play(span(r.a,r.b,strs),{from:from!=null?from-R.start:0,countIn:!!count&&!(from>R.start),onPos:u=>{if(my===tok&&u>=0)at(R.start+u);},onStop:()=>{if(my===tok){on=false;mode=null;resume=null;partsHead(null);sync();}}});on=true;sync();}}
