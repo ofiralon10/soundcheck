@@ -170,7 +170,7 @@ input.hlsw:checked{background:#E8B800}input.hlsw:checked::after{left:16px}
 :root{--chord:#C8102E}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--chord:#FF6B6B}}:root[data-theme="dark"]{--chord:#FF6B6B}
 .pline svg{display:block}.pline{cursor:pointer}
 /* what comes after (and before) the selected part: shown, but faded */
-.pline{transition:opacity .25s}.pline.far{opacity:.5}body.markframe .pline.far{opacity:1}.pstaff{position:relative}.pcurfr{position:absolute;left:1px;right:1px;border:3px solid var(--ink,#000);border-radius:10px;pointer-events:none;z-index:2}.pcurfr[hidden],body:not(.markframe) .pcurfr,body.live .pcurfr{display:none}
+.pline{transition:opacity .25s}.pline.far{opacity:.5}body.markframe .pline.far{opacity:1}.pstaff{position:relative}.pcurfr{position:absolute;left:0;right:0;border:5px solid var(--ink,#000);border-radius:12px;pointer-events:none;z-index:2}body.markyel .pcurfr{background:rgba(255,221,0,.2);mix-blend-mode:multiply}.pcurfr[hidden],body:not(.markframe) .pcurfr,body.live .pcurfr{display:none}
 /* who is practising: the vocalist has the Parts and Chords steps, and none of the bass controls */
 body.partsonly .tabs,body.partsonly #pdLearn{display:none!important}body.singer .gear,body.partsonly .gear{margin-left:auto}body.singer header h1,body.partsonly header h1{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 body.singer #who,body.singer .tabs,body.voc .bassonly,body:not(.voc) .voconly,body.drum .nodrum{display:none!important}
@@ -301,7 +301,7 @@ body.live #pdStaff .phl{display:none}
     <div class="ctl bassonly" id="nsizeCtl" style="flex-wrap:wrap;gap:6px"><span>Bars in a line</span><span class="seg" id="nsize" role="group" aria-label="Bars in a line"><button type="button" data-n="">Auto</button><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="4">4</button><button type="button" data-n="6">6</button></span><span id="nsizeVal" class="small muted"></span></div>
     <div class="ctl bassonly" id="wsizeCtl"><label for="wsize" style="white-space:nowrap">Lyrics size</label> <input id="wsize" type="range" min="70" max="250" step="10" aria-label="Size of the word under the clef and of the chord names"><span id="wsizeVal" class="mono"></span><button class="btn sm" id="wsizeReset" title="Back to the usual size">Reset</button></div>
     <div class="ctl voconly" id="lsizeCtl"><label for="lsize" style="white-space:nowrap">Lyrics size</label> <input id="lsize" type="range" min="-30" max="30" step="5" aria-label="Lyrics size, smaller fits more bars in a line"><span id="lsizeVal" class="mono"></span><button class="btn sm" id="lsizeReset" title="Back to the usual size">Reset</button></div>
-    <label class="ctl" for="mark" title="How the part playing stands out from the rest of the song">Part playing <select id="mark"><option value="fade">Others faded</option><option value="frame">Black frame</option></select></label>
+    <label class="ctl" for="mark" title="How the part playing stands out from the rest of the song">Part playing <select id="mark"><option value="fade">Others faded</option><option value="frame">Black frame</option><option value="marker">Black frame + yellow</option></select></label>
     <label class="ctl" for="frm"><input id="frm" type="checkbox"> Tablet frame (4:3)</label>
   </div>
 </header>
@@ -1156,8 +1156,8 @@ function fadeLines(u,end){if(!PSEL||LIVE)return;let b=PSEL.b;if(u!=null&&b<LAST_
   for(const l of PLINES){const far=l.a<PSEL.a||l.a>b;if(far!==l.far){l.far=far;l.line.classList.toggle("far",far);}}
   /* or (Settings: Part playing = Black frame) nothing faded and a black rounded frame around the lines of the part */
   const box=$("#pdStaff");let fr=box.querySelector(":scope>.pcurfr");if(!fr){fr=el("div",{class:"pcurfr"});box.append(fr);}
-  const ls=PLINES.filter(l=>l.a>=PSEL.a&&l.a<=PSEL.b);fr.hidden=!ls.length;if(ls.length){const f=ls[0].line,L=ls[ls.length-1].line;fr.style.top=(f.offsetTop-2)+"px";fr.style.height=(L.offsetTop+L.offsetHeight-f.offsetTop+4)+"px";}}
-{const m=$("#mark"),set=v=>{m.value=v;document.body.classList.toggle("markframe",v==="frame");};let v="fade";try{v=localStorage.getItem("bs_mark")==="frame"?"frame":"fade";}catch{}set(v);
+  const ls=PLINES.filter(l=>l.a>=PSEL.a&&l.a<=PSEL.b);fr.hidden=!ls.length;if(ls.length){const f=ls[0].line,L=ls[ls.length-1].line;fr.style.top=(f.offsetTop-4)+"px";fr.style.height=(L.offsetTop+L.offsetHeight-f.offsetTop+6)+"px";}}
+{const m=$("#mark"),set=v=>{m.value=v;document.body.classList.toggle("markframe",v!=="fade");document.body.classList.toggle("markyel",v==="marker");};let v="fade";try{v=localStorage.getItem("bs_mark");if(v!=="frame"&&v!=="marker")v="fade";}catch{v="fade";}set(v);
   m.addEventListener("change",()=>{set(m.value);try{localStorage.setItem("bs_mark",m.value);}catch{}fadeLines();m.blur();});}
 $("#pdLvl").addEventListener("change",e=>{PLVL=+e.target.value;lsSet("plvl",PLVL);$("#pdLvlT").textContent="L"+PLVL;drawLines();Player.relevel();});
 $("#pdLearn").addEventListener("click",()=>{if(PSEL&&PSEL.kind==="pat")goLearn(PSEL.t.mod,PSEL.t);});
