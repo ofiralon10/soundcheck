@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.398**.
+  to confirm a deploy landed. Current version: **0.399**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -421,21 +421,22 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
 - Tagged controls carry `data-coach` (e.g. `practice-<id>`, `files-<id>`, `addfile-<cat>`,
   `zoom-set`, `draw-save`, `draw-clear`, `rec-start/go/stop/save`, `stem-close`, `chmute-<id>` etc.).
 
-### Library tab (v0.396)
-- The band's archive of material about songs and artists: `state.library[]` = `{id, kind:'link'|'file'|'note', title, url, path,
-  name, size, type, text, songIds[], artist, tags[], by, ts}` (defaults in `defaultState()`/`migrate()`). Files upload to
-  `files/{BOARD}/lib-{id}-{name}`; deleting an item deletes its Storage object.
-- One search box (`libTokens`/`libMatch`, accent- and niqqud-insensitive, every word must match) over title, text, link,
-  file name, artist, tags and the linked songs' titles/artists; it also lists matching **songs' own files** (`libSongFiles`,
-  "In the songs' files"). Type chips All/Links/Files/Notes/Song files; sort Newest/Title/Artist/Song. ⋯ = Edit / Copy link / Delete.
-  Tapping a linked song (♪) opens it on the Setlist.
-- **📚 Add music book (v0.397)** (`BookImport`): a PDF of many songs → one PDF per song in each song's files (`cat` chosen for the whole
-  book, file `book:{name,from,to}`; re-importing the same book replaces those files). PDF.js reads it (lazy CDN); song starts come from the
-  bookmarks if there are ≥2 (`bookDetect`), else from a big heading (≥1.35× the body font) in the top 30% of a page, or a band song title
-  there; repeated headings (running "cont.") are not new starts. `bookAssign` matches starts to band songs (`sfuScore`, each song once;
-  others = skip). Review: rows (song picker, start page) + a page grid where a tap marks/unmarks a start (`BookThumb`, lazy). pdf-lib
-  (CDN) splits; split files over 25 MB are skipped. Optionally the whole book goes into the Library (tag "music book"). Scans (no text)
-  must be marked by hand in the grid.
+### Library tab (v0.396, reworked v0.399)
+- The band's **own catalogue of songs, separate from the setlists** (never touches `state.songs`). `state.library[]` = song entries
+  `{id, kind:'song', title, artist, album, tags[], notes, files[], by, ts}`; each file `{id, kind:'upload'|'link', name, url, path, size,
+  mime, ftype, book?{name,from,to}}` where `ftype` is the file's type (Piano, Guitar, Lead sheet… free text, `LIB_FTYPES` suggestions).
+  `libEntryNorm` (used by `migrate()`) turns v0.396 link/file/note items into entries. Files upload to `files/{BOARD}/lib-{id}-{name}`;
+  deleting a file or entry deletes its Storage objects.
+- Search (`libTokens`/`libMatch`, accent- and niqqud-insensitive, every word must match) over title, artist, album, tags, notes, file
+  names and file types; chips filter by file type; sort Title/Artist/Album/Newest. Tap an entry to open its files (type editable inline),
+  + File / + Link / Edit / Delete.
+- **📚 Add music book** (`BookImport`): PDF.js reads the book (bytes read at pick time — Android drops access to a picked file once the
+  input is cleared); song starts from ≥2 bookmarks, else a big heading (≥1.35× body font) in the top 30% of a page, or a library song
+  title there (`bookDetect`; repeated running headings are not new starts). `bookAssignLib` matches starts to existing library songs
+  (`sfuScore` ≥.85, each once), else they become new entries with the heading as title; contents/index pages and a cover named like the
+  book start unticked. One file type + artist + album for the whole book. Review rows (tick, title, "add to" entry, start page) + a
+  page grid (tap = mark/unmark a start). pdf-lib splits; each PDF is kept on its entry with `book`; re-importing the same book with the
+  same type replaces those files. Scans (no text) are marked by hand.
 
 ### Gallery tab (formerly "Album")
 - Band photo gallery with thumbnail grid, sorted newest-first.
