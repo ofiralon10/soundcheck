@@ -39,7 +39,7 @@ You cannot run Firebase locally. To check a change before handing it off:
 - **Versioning.** There's a `const VERSION='x.yyy'` near the top of the script, rendered next
   to the SOUNDCHECK wordmark. **Every change bumps the right-hand number by 1** (0.103 → 0.104).
   Never change the left-hand number unless explicitly told. The owner uses the on-screen version
-  to confirm a deploy landed. Current version: **0.401**.
+  to confirm a deploy landed. Current version: **0.402**.
   **This session ports to BOTH staging.html and index.html by default** (owner's standing
   request); still apply the two index.html fixes below on every port.
 - **Edit staging.html first.** Don't touch `index.html` until the owner asks to port a tested change.
@@ -422,7 +422,12 @@ allowlist (owner + `managerChatAllow` emails); everyone else does not see it.
   `zoom-set`, `draw-save`, `draw-clear`, `rec-start/go/stop/save`, `stem-close`, `chmute-<id>` etc.).
 
 ### Library tab (v0.396, reworked v0.399)
-- The band's **own catalogue of songs, separate from the setlists** (never touches `state.songs`). `state.library[]` = song entries
+- **Storage (v0.402): each library song is its own Firestore record at `boards/{bandId}/library/{entryId}`** — NOT in the band doc
+  (1 MiB doc limit + whole-doc saves). `useLibraryDocs()` subscribes; `libPut(entry)`/`libDel(id)` write one record; the music book
+  writes the touched records in one batch. `state.library` only holds pre-v0.402 entries: the Library tab copies them into records
+  (batch, merge) and only then removes them from the band doc. `deleteBandDoc` deletes the library records too. Rules: members
+  read, owners/editors write (`match /library/{entryId}` inside `boards/{bandId}`, uses `get()` of the band doc).
+- The band's **own catalogue of songs, separate from the setlists** (never touches `state.songs`). Entries
   `{id, kind:'song', title, artist, album, tags[], notes, files[], by, ts}`; each file `{id, kind:'upload'|'link', name, url, path, size,
   mime, ftype, book?{name,from,to}}` where `ftype` is the file's type (Piano, Guitar, Lead sheet… free text, `LIB_FTYPES` suggestions).
   `libEntryNorm` (used by `migrate()`) turns v0.396 link/file/note items into entries. Files upload to `files/{BOARD}/lib-{id}-{name}`;
